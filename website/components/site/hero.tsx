@@ -41,7 +41,7 @@ export function Hero() {
         {/* Sized and capped so it sets as two balanced lines on larger screens. */}
         <p className="mt-4 max-w-3xl text-base leading-snug font-bold text-balance text-white uppercase sm:mt-6 sm:text-[20px]">
           A Red Storm is brewing over NYC. Join us for an electrifying
-          36-hour hackathon on Feb 6–7 at St. John&rsquo;s University.
+          36-hour hackathon on March 13–14 at St. John&rsquo;s University.
         </p>
         <WaitlistForm className="mt-3 max-w-xl sm:mt-4" />
       </div>

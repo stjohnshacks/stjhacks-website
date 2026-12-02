@@ -32,8 +32,9 @@ export async function Footer() {
           <ul className="mt-4 space-y-2.5">
             {navLinks.map((link) => (
               <li key={link.href}>
+                {/* From the home page too, so they work on other pages (like /privacy). */}
                 <a
-                  href={link.href}
+                  href={`/${link.href}`}
                   className="rounded-sm text-white outline-none transition-colors hover:text-primary focus-visible:ring-3 focus-visible:ring-ring/60"
                 >
                   {link.label}
@@ -65,8 +66,16 @@ export async function Footer() {
 
       {/* Bottom bar. */}
       <div className="border-t border-white/10">
-        <div className="mx-auto w-full max-w-6xl px-4 py-5 text-sm text-white/60 sm:px-8">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 text-sm text-white/60 sm:px-8">
           <p>&copy; {year} St. John&rsquo;s Hacks</p>
+          <div className="flex gap-6">
+            <a href="/code-of-conduct" className="rounded-sm outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-ring/60">
+              Code of Conduct
+            </a>
+            <a href="/privacy" className="rounded-sm outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-ring/60">
+              Privacy Policy
+            </a>
+          </div>
         </div>
       </div>
     </footer>

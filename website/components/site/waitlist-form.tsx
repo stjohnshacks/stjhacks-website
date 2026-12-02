@@ -69,6 +69,12 @@ export function WaitlistForm({ className }: { className?: string }) {
           <p id="waitlist-error" aria-live="polite" className="mt-2 min-h-5 text-sm text-destructive">
             {error?.message}
           </p>
+          <p className="text-xs text-white/60">
+            We&rsquo;ll only email you about St. John&rsquo;s Hacks.{" "}
+            <a href="/privacy" className="underline underline-offset-2 hover:text-white">
+              Privacy Policy
+            </a>
+          </p>
         </form>
       )}
     </div>

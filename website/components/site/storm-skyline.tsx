@@ -12,7 +12,11 @@ gsap.registerPlugin(ScrollTrigger, useGSAP)
 // The animated skyline behind the hero. three.js loads after the page does, so
 // it never holds up the first paint; until then (or without WebGL) the
 // gradient on this element stands in.
-export function StormSkyline({ className }: { className?: string }) {
+//
+// `fadeOnScroll` (on by default, for the hero) fades it out as its parent
+// scrolls away. Turn it off where the sky stays put behind the page, like the
+// sign-in pages.
+export function StormSkyline({ className, fadeOnScroll = true }: { className?: string; fadeOnScroll?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const [ready, setReady] = useState(false)
 
@@ -21,7 +25,7 @@ export function StormSkyline({ className }: { className?: string }) {
   useGSAP(() => {
     const container = ref.current
     const hero = container?.parentElement
-    if (!container || !hero) return
+    if (!fadeOnScroll || !container || !hero) return
     const mm = gsap.matchMedia()
     mm.add(
       { motion: "(prefers-reduced-motion: no-preference)", reduced: "(prefers-reduced-motion: reduce)" },

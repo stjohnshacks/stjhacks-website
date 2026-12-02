@@ -251,11 +251,6 @@ function Car({ label, front = false, children }: { label: string; front?: boolea
         <div className="absolute inset-x-0 bottom-3 h-[30px] bg-[repeating-linear-gradient(to_right,#c9ced7_0_3px,#a1a8b5_3px_5px,#d8dce3_5px_7px)]" />
         <div className="absolute inset-x-0 bottom-0 h-3 bg-[#6f7787]" />
 
-        {/* Car number. */}
-        <p aria-hidden="true" className="absolute top-5 left-4 font-mono text-[10px] font-bold tracking-widest text-[#4a5160]">
-          SJH 2027
-        </p>
-
         {front && (
           <>
             {/* Cab window, and the headlight and marker light at the nose. */}

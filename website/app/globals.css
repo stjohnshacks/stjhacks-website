@@ -106,14 +106,16 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* The hacker dashboard's side panel: a shade deeper than the cards, with a
+     navy highlight on the current page and St. John's red for accents. */
+  --sidebar: #070e24;
+  --sidebar-foreground: #f3eee4;
+  --sidebar-primary: #cf102d;
+  --sidebar-primary-foreground: #f8f5ec;
+  --sidebar-accent: #16224a;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1f2c55;
+  --sidebar-ring: #ff5468;
 }
 
 .dark {
@@ -169,15 +171,19 @@
   }
 }
 
-/* The cursor: a lightning bolt (navy, red and yellow), clicking at its
-   point at the bottom; over anything clickable, the usual pointing hand.
-   High-density screens get a sharper 2x image where supported. Outside any
-   layer so it wins over utility classes like cursor-pointer. Text fields
-   keep the text cursor, and touch screens have no cursor at all. */
-html {
-  cursor: url("/cursors/bolt.png?v=10") 8 30, auto;
-  cursor: image-set(url("/cursors/bolt.png?v=10") 1x, url("/cursors/bolt@2x.png?v=10") 2x) 8 30, auto;
-}
+/* The cursor: the normal arrow, the pointing hand over anything clickable,
+   and the text cursor in text fields. Outside any layer so it wins over
+   utility classes like cursor-pointer.
+
+   Turned off for now: a lightning bolt cursor (navy, red and yellow) that
+   clicks at its point at the bottom, with a sharper 2x image for
+   high-density screens. To bring it back, put this rule back in:
+
+   html {
+     cursor: url("/cursors/bolt.png?v=10") 8 30, auto;
+     cursor: image-set(url("/cursors/bolt.png?v=10") 1x, url("/cursors/bolt@2x.png?v=10") 2x) 8 30, auto;
+   }
+*/
 a,
 button,
 summary,

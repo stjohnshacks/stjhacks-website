@@ -102,7 +102,15 @@ function PhoneSlides({ event }: { event: PastEvent }) {
                 aria-label={`View photo ${i + 1} of ${photos.length} larger: ${photo.caption}`}
                 className="absolute inset-0 outline-none focus-visible:ring-4 focus-visible:ring-white focus-visible:ring-inset"
               >
-                <Image src={photo.src} alt="" fill sizes="100vw" className="object-cover" />
+                {/* Full width on phones; from sm up the carousel is hidden,
+                    so ask for the smallest file there. */}
+                <Image
+                  src={photo.src}
+                  alt=""
+                  fill
+                  sizes="(min-width: 640px) 1px, 100vw"
+                  className="object-cover"
+                />
               </button>
             </li>
           ))}

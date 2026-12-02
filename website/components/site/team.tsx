@@ -1,6 +1,10 @@
-import Image from "next/image"
+"use client"
 
-import { team } from "@/lib/content"
+import Image from "next/image"
+import { useState } from "react"
+
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { team, type TeamMember } from "@/lib/content"
 import { cn } from "@/lib/utils"
 
 const RED = "#cf102d"
@@ -11,26 +15,52 @@ const TILTS = ["-rotate-2", "rotate-1", "-rotate-1", "rotate-2", "-rotate-[1.5de
 // The team on a graffiti wall: a corrugated roll-down storefront gate covered
 // in spray-painted tags, with each member on a paper poster taped over it.
 export function Team() {
+  const [season, setSeason] = useState(team.seasons[0].season)
+  const members = team.seasons.find((s) => s.season === season)?.members ?? []
+
   return (
     <section id="team" className="relative isolate overflow-hidden">
       <Gate />
       <Tags />
 
       <div className="relative mx-auto w-full max-w-6xl px-4 py-20 sm:px-8 sm:py-28">
-        <h2 className="font-display text-6xl uppercase tracking-tight text-white sm:text-8xl">
-          {team.heading}
-        </h2>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <h2 className="font-display text-6xl uppercase tracking-tight text-white sm:text-8xl">
+            {team.heading}
+          </h2>
+
+          {/* Year picker: the current team, or a past year's. */}
+          <Select value={season} onValueChange={(value) => value && setSeason(value)}>
+            <SelectTrigger
+              aria-label="Team year"
+              className="h-10! min-w-32 rounded-full border-white/25 bg-background! px-4 font-mono text-sm font-bold tracking-wider text-white hover:bg-background! [&_svg]:text-white/80!"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false} align="end" className="bg-background">
+              {team.seasons.map((s) => (
+                <SelectItem key={s.season} value={s.season} className="font-mono font-bold tracking-wider">
+                  {s.season}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <p className="mt-4 max-w-prose text-lg text-white/85">{team.intro}</p>
 
-        {/* On phones and tablets, one poster after another straight down the
-            page (kept to a comfortable width); three across from md up. */}
-        <ul className="mx-auto mt-12 grid max-w-sm grid-cols-1 gap-x-10 gap-y-12 md:max-w-none md:grid-cols-3">
-          {team.members.map((member, i) => (
-            <li key={i} className={cn("transition-transform duration-300 hover:rotate-0", TILTS[i % TILTS.length])}>
-              <Poster member={member} />
-            </li>
-          ))}
-        </ul>
+        {members.length > 0 ? (
+          // On phones and tablets, one poster after another straight down the
+          // page (kept to a comfortable width); three across from md up.
+          <ul className="mx-auto mt-12 grid max-w-sm grid-cols-1 gap-x-10 gap-y-12 md:max-w-none md:grid-cols-3">
+            {members.map((member, i) => (
+              <li key={member.name} className={cn("transition-transform duration-300 hover:rotate-0", TILTS[i % TILTS.length])}>
+                <Poster member={member} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-12 font-display text-3xl text-white/70 uppercase">The {season} team is coming soon.</p>
+        )}
       </div>
     </section>
   )
@@ -38,7 +68,7 @@ export function Team() {
 
 /** A wheatpasted paper poster: tape at the top corners, the photo, the name,
  *  the role, and link buttons. */
-function Poster({ member }: { member: (typeof team.members)[number] }) {
+function Poster({ member }: { member: TeamMember }) {
   const initials = member.name
     .split(/\s+/)
     .map((word) => word[0])
