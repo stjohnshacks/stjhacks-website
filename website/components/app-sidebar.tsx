@@ -3,6 +3,7 @@
 import { FileTextIcon, InboxIcon, LayoutDashboardIcon, SettingsIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { Suspense } from "react"
 
 import {
   Sidebar,
@@ -48,12 +49,27 @@ const ITEM =
 /** At the bottom of the panel, under a line. */
 const SETTINGS = { title: "Settings", href: "/dashboard/settings" }
 
-export function AppSidebar({
-  menu: which = "hacker",
-  ...props
-}: React.ComponentProps<typeof Sidebar> & { menu?: keyof typeof MENUS }) {
+type PanelProps = React.ComponentProps<typeof Sidebar> & { menu?: keyof typeof MENUS }
+
+/**
+ * The panel, marking the page you're on. Pages with an id in their address
+ * (/admin/applications/[id]) don't have one until someone visits, so there
+ * the build makes the panel with nothing marked, and the mark appears on load.
+ */
+export function AppSidebar(props: PanelProps) {
+  return (
+    <Suspense fallback={<Panel {...props} pathname="" />}>
+      <CurrentPanel {...props} />
+    </Suspense>
+  )
+}
+
+function CurrentPanel(props: PanelProps) {
+  return <Panel {...props} pathname={usePathname()} />
+}
+
+function Panel({ menu: which = "hacker", pathname, ...props }: PanelProps & { pathname: string }) {
   const menu = MENUS[which]
-  const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
   // On phones the panel covers the page, so close it after picking a page.
   const closeOnPhone = () => isMobile && setOpenMobile(false)
