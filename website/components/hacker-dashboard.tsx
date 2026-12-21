@@ -1,98 +1,125 @@
-import { ArrowUpRightIcon, CalendarIcon, CheckIcon, MapPinIcon } from "lucide-react"
+import { CheckIcon, ChevronRightIcon } from "lucide-react"
 import Link from "next/link"
 
+import { StormSkyline } from "@/components/site/storm-skyline"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { event, location, registration } from "@/lib/content"
-import { checkRegistration, REQUIRED, type RegistrationStatus } from "@/lib/registration"
+import { registration } from "@/lib/content"
+import type { RegistrationStatus } from "@/lib/registration"
 import type { Member } from "@/lib/server/auth"
 import type { MyRegistration } from "@/lib/server/registration"
 import { cn } from "@/lib/utils"
 
 // The hacker dashboard's cards, shared by its pages (app/(hacker)/dashboard):
-// a greeting, where their application stands, their answers, and the event.
+// where their application stands.
 // Each page loads the data and passes it in.
-
-export function Greeting({ member }: { member: Member }) {
-  const firstName = member.name.split(" ")[0]
-  return (
-    <div className="flex items-center gap-4">
-      <Avatar member={member} className="size-14 text-xl" />
-      <div>
-        <p className="text-sm font-semibold tracking-[0.15em] text-signal uppercase">Hacker dashboard</p>
-        <h1 className="font-display text-4xl leading-none tracking-tight text-white uppercase sm:text-5xl">
-          Hey, {firstName}
-        </h1>
-      </div>
-    </div>
-  )
-}
 
 /* -------------------------------------------------------------------------- */
 /* Application status                                                         */
 /* -------------------------------------------------------------------------- */
 
-const STATUS_BADGE: Record<RegistrationStatus, string> = {
+/** Each status's badge colors (also used by the admin pages). */
+export const STATUS_BADGE: Record<RegistrationStatus, string> = {
   draft: "border-white/20 bg-white/10 text-white",
   submitted: "border-sky-400/30 bg-sky-400/15 text-sky-200",
   accepted: "border-green-400/30 bg-green-400/15 text-green-200",
   waitlisted: "border-amber-400/30 bg-amber-400/15 text-amber-200",
   rejected: "border-white/15 bg-white/5 text-white/70",
+  withdrawn: "border-white/15 bg-white/5 text-white/70",
 }
 
-export function StatusCard({ mine }: { mine: MyRegistration | null }) {
-  // Registration hasn't opened and they haven't started: nothing to track yet.
-  if (!mine) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">{registration.closedHeading}</CardTitle>
-          <CardDescription>{registration.closedBody}</CardDescription>
-        </CardHeader>
-      </Card>
-    )
-  }
+// Keep in step with STEPS in registration-form.tsx (each Next saves).
+const FORM_OVERVIEW =
+  "There are five short pages: about you, your school, your resume and logistics, a few short answers, and some final questions. Your answers save as you go, so you can stop and come back."
 
-  const status = registration.statuses[mine.status]
-  const missing = REQUIRED.filter((key) => checkRegistration(mine.values, { submitting: true })[key]).length
-  const done = REQUIRED.length - missing
+/**
+ * The big box at the top of the dashboard: what to do next with their
+ * application, beside a view of the storm over the city, both with rounded
+ * corners.
+ */
+export function ApplicationSpotlight({ mine }: { mine: MyRegistration | null }) {
+  const draft = mine?.status === "draft"
+
+  const content = !mine
+    ? registration.open
+      ? // Their first time here: nothing started yet.
+        {
+          heading: "Begin your application",
+          lead: "Apply to hack with us at St. John's Hacks.",
+          body: FORM_OVERVIEW,
+          action: { label: "Begin application", href: "/register" },
+        }
+      : // Registration isn't open and they haven't started: nothing to do yet.
+        { heading: registration.closedHeading, lead: registration.closedBody, body: null, action: null }
+    : draft
+      ? {
+          heading: "Continue your application",
+          lead: registration.open
+            ? "Your draft is saved. You can finish it any time while applications are open."
+            : "Registration is closed, so drafts can't be submitted any more.",
+          body: registration.open ? FORM_OVERVIEW : null,
+          action: registration.open ? { label: "Continue my application", href: "/register" } : null,
+        }
+      : {
+          heading: registration.statuses[mine.status].heading,
+          lead: registration.statuses[mine.status].body,
+          body: null,
+          action: { label: "View my application", href: "/dashboard/application" },
+        }
 
   return (
-    <Card>
+    <section aria-labelledby="spotlight-heading" className="flex flex-col gap-3">
+      <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
+        {/* The text panel. */}
+        <div className="rounded-2xl border border-input">
+          <div className="flex flex-col gap-4 p-8 sm:p-10">
+            <h1
+              id="spotlight-heading"
+              className="font-display text-4xl leading-[0.95] tracking-tight text-primary uppercase sm:text-5xl"
+            >
+              {content.heading}
+            </h1>
+            <p className="text-base leading-relaxed font-bold text-white">{content.lead}</p>
+            {content.body && <p className="text-base leading-relaxed text-white/85">{content.body}</p>}
+            {content.action && (
+              <Button
+                nativeButton={false}
+                render={<Link href={content.action.href} />}
+                className="mt-2 h-12 self-start rounded-md px-7 text-base font-bold"
+              >
+                {content.action.label}
+                <ChevronRightIcon className="size-5" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* The picture panel: the storm over the city. */}
+        <div className="relative hidden min-h-80 overflow-hidden rounded-2xl lg:block">
+          <StormSkyline fadeOnScroll={false} className="absolute inset-0" />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** Where their application stands: the steps from account to decision. */
+export function ProgressCard({ mine }: { mine: MyRegistration | null }) {
+  if (!mine) return null
+  const status = registration.statuses[mine.status]
+  return (
+    <Card className={CARD}>
       <CardHeader>
         <CardDescription>Your application</CardDescription>
-        <CardTitle className="text-2xl">{status.heading}</CardTitle>
+        <CardTitle className="text-xl">Progress</CardTitle>
         <CardAction>
           <Badge variant="outline" className={cn("px-2.5 py-1", STATUS_BADGE[mine.status])}>
             {status.label}
           </Badge>
         </CardAction>
       </CardHeader>
-      <CardContent className="flex flex-col gap-6">
-        <p className="text-sm leading-relaxed text-muted-foreground">{status.body}</p>
-
-        {mine.status === "draft" && (
-          <div className="flex flex-col gap-3">
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-muted-foreground">Required questions answered</span>
-              <span className="font-semibold">
-                {done} of {REQUIRED.length}
-              </span>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-primary" style={{ width: `${(done / REQUIRED.length) * 100}%` }} />
-            </div>
-            {registration.open ? (
-              <Button nativeButton={false} render={<Link href="/register" />} className="self-start">
-                Continue your application
-              </Button>
-            ) : (
-              <p className="text-sm text-muted-foreground">Registration is closed, so drafts can&apos;t be submitted.</p>
-            )}
-          </div>
-        )}
-
+      <CardContent>
         <Timeline mine={mine} />
       </CardContent>
     </Card>
@@ -101,7 +128,9 @@ export function StatusCard({ mine }: { mine: MyRegistration | null }) {
 
 /** Where they are: applied, under review, decision. */
 function Timeline({ mine }: { mine: MyRegistration }) {
-  const decided = mine.status === "accepted" || mine.status === "waitlisted" || mine.status === "rejected"
+  // Withdrawing ends it like a decision would.
+  const decided =
+    mine.status === "accepted" || mine.status === "waitlisted" || mine.status === "rejected" || mine.status === "withdrawn"
   const submitted = mine.status !== "draft"
   const steps = [
     { label: "Account created", state: "done" },
@@ -112,7 +141,12 @@ function Timeline({ mine }: { mine: MyRegistration }) {
     },
     { label: "Under review", state: decided ? "done" : submitted ? "current" : "upcoming" },
     {
-      label: decided ? `Decision: ${registration.statuses[mine.status].label}` : "Decision",
+      label:
+        mine.status === "withdrawn"
+          ? "Withdrawn"
+          : decided
+            ? `Decision: ${registration.statuses[mine.status].label}`
+            : "Decision",
       state: decided ? "done" : "upcoming",
     },
   ] as const
@@ -150,130 +184,6 @@ function Timeline({ mine }: { mine: MyRegistration }) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Their answers                                                              */
-/* -------------------------------------------------------------------------- */
-
-export function ApplicationCard({ mine }: { mine: MyRegistration | null }) {
-  if (!mine) return null
-  const v = mine.values
-  const links = [
-    { label: "GitHub", href: v.github_url },
-    { label: "LinkedIn", href: v.linkedin_url },
-    { label: "Website", href: v.portfolio_url },
-  ].filter((link) => link.href)
-
-  const rows: { label: string; value: React.ReactNode }[] = [
-    { label: "School", value: v.school },
-    { label: "Level of study", value: v.level_of_study },
-    { label: "Graduation year", value: v.graduation_year },
-    { label: "Major", value: v.major },
-    { label: "Hackathons", value: v.hackathons_attended },
-    { label: "Experience", value: v.skill_level },
-    { label: "Team", value: v.team_status },
-    { label: "T-shirt", value: v.shirt_size },
-    {
-      label: "Dietary needs",
-      value: [...v.dietary_restrictions, v.dietary_other].filter(Boolean).join(", ") || "None",
-    },
-    {
-      label: "Links",
-      value: links.length ? (
-        <span className="flex flex-wrap gap-x-3">
-          {links.map((link) => (
-            <a key={link.label} href={link.href} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-              {link.label}
-            </a>
-          ))}
-        </span>
-      ) : (
-        "None"
-      ),
-    },
-    {
-      label: "Résumé",
-      value: mine.hasResume
-        ? v.share_resume_with_sponsors
-          ? "On file, shared with sponsors"
-          : "On file, not shared with sponsors"
-        : "Not uploaded",
-    },
-  ]
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Your answers</CardTitle>
-        <CardDescription>
-          {mine.status === "draft"
-            ? "What you've saved so far."
-            : "What you sent us. Need to change something? Email us from your account's email."}
-        </CardDescription>
-        {mine.status === "draft" && registration.open && (
-          <CardAction>
-            <Button nativeButton={false} variant="outline" size="sm" render={<Link href="/register" />}>
-              Edit
-            </Button>
-          </CardAction>
-        )}
-      </CardHeader>
-      <CardContent>
-        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_1fr]">
-          {rows.map((row) => (
-            <div key={row.label} className="contents">
-              <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className="font-medium break-words">{row.value || <span className="text-white/40">Not answered</span>}</dd>
-            </div>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
-  )
-}
-
-/* -------------------------------------------------------------------------- */
-/* Sidebar cards                                                              */
-/* -------------------------------------------------------------------------- */
-
-export function EventCard() {
-  const days = daysUntil(event.startDate)
-  const countdown =
-    days > 1 ? `${days} days to go` : days === 1 ? "Tomorrow!" : days === 0 ? "Today!" : "Thanks for hacking with us"
-  return (
-    <Card>
-      <CardHeader>
-        <CardDescription>The event</CardDescription>
-        <CardTitle className="font-display text-3xl tracking-tight text-primary uppercase">{countdown}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3 text-sm">
-        <p className="flex items-start gap-2">
-          <CalendarIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          {event.date}
-        </p>
-        <p className="flex items-start gap-2">
-          <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span>
-            {location.place}, {location.campus}
-            <br />
-            <span className="text-muted-foreground">{location.address}</span>
-          </span>
-        </p>
-        <Button
-          nativeButton={false}
-          variant="outline"
-          size="sm"
-          render={<a href={location.mapsHref} target="_blank" rel="noreferrer" />}
-          className="self-start"
-        >
-          Get directions
-          <ArrowUpRightIcon aria-hidden="true" />
-          <span className="sr-only">(opens Google Maps in a new tab)</span>
-        </Button>
-      </CardContent>
-    </Card>
-  )
-}
-
-/* -------------------------------------------------------------------------- */
 /* Bits                                                                       */
 /* -------------------------------------------------------------------------- */
 
@@ -305,12 +215,11 @@ export function DashboardSkeleton() {
   )
 }
 
-/** Whole days from today to a date, both in New York time. */
-function daysUntil(isoDate: string) {
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" })
-  return Math.round((Date.parse(isoDate) - Date.parse(today)) / 86_400_000)
-}
-
+/** A date as "March 13, 2027", in New York time. */
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })
 }
+
+// The cards' look, like the boxes on the application form: see-through,
+// outlined in the fields' border color.
+const CARD = "bg-transparent ring-input"

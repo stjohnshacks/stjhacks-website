@@ -6,11 +6,10 @@ import { registration } from "@/lib/content"
 import {
   checkRegistration,
   readRegistration,
-  RESUME_MAX_BYTES,
   type RegistrationFormState,
 } from "@/lib/registration"
 import { createAuthClient } from "@/lib/server/auth"
-import { saveMyDraft, submitMyRegistration } from "@/lib/server/registration"
+import { getMyRegistration, saveMyDraft, submitMyRegistration } from "@/lib/server/registration"
 
 /**
  * Saves the registration form, and submits it when the hacker pressed
@@ -30,22 +29,18 @@ export async function saveRegistration(_previous: RegistrationFormState, formDat
   const values = readRegistration(formData)
   const errors = checkRegistration(values, { submitting: false })
 
-  const upload = formData.get("resume")
-  const resume = upload instanceof File && upload.size > 0 ? upload : null
-  if (resume) {
-    const isPdf = resume.type === "application/pdf" && resume.name.toLowerCase().endsWith(".pdf")
-    if (!isPdf) errors.resume = "Upload your résumé as a PDF."
-    else if (resume.size > RESUME_MAX_BYTES) errors.resume = "Your résumé needs to be under 2 MB."
-  }
+  // The browser uploads the resume straight to storage (so it can be up to
+  // 5 MB: lib/resume-upload.ts) and says so here; the save checks it's there.
+  const resumeUploaded = formData.get("resume_uploaded") === "1"
 
   if (Object.keys(errors).length > 0) {
     return { status: "error", message: "Some answers need fixing before we can save. They're marked below.", errors }
   }
 
-  const saved = await saveMyDraft(supabase, auth.user.id, values, resume)
+  const saved = await saveMyDraft(supabase, auth.user.id, values, resumeUploaded)
   if (saved.error === "resume") {
-    console.error("Registration: résumé upload failed:", saved.detail)
-    return { status: "error", message: "We couldn't upload your résumé. Please try again.", errors: { resume: "Upload failed." } }
+    console.error("Registration: uploaded resume not found:", saved.detail)
+    return { status: "error", message: "We couldn't find your uploaded resume. Please pick it again.", errors: { resume: "Upload failed." } }
   }
   if (saved.error) {
     console.error("Registration: save failed:", saved.detail)
@@ -57,18 +52,21 @@ export async function saveRegistration(_previous: RegistrationFormState, formDat
   }
 
   const missing = checkRegistration(values, { submitting: true })
+  // The resume is required too: just uploaded, or already on file.
+  if (!resumeUploaded && !(await getMyRegistration())?.hasResume) missing.resume = "Upload your resume as a PDF."
   if (Object.keys(missing).length > 0) {
     return {
       status: "error",
       message: "Your answers are saved. Fill in the marked questions to submit.",
       errors: missing,
+      saved: true,
     }
   }
 
   const submitError = await submitMyRegistration(supabase)
   if (submitError) {
     console.error("Registration: submit failed:", submitError)
-    return { status: "error", message: "We couldn't submit your application. Please try again.", errors: {} }
+    return { status: "error", message: "We couldn't submit your application. Please try again.", errors: {}, saved: true }
   }
   // Their dashboard shows the submitted application and what happens next.
   redirect("/dashboard")

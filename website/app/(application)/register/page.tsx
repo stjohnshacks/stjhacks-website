@@ -10,6 +10,7 @@ import { registration } from "@/lib/content"
 import { emptyRegistration } from "@/lib/registration"
 import { getCurrentMember } from "@/lib/server/auth"
 import { getMyRegistration } from "@/lib/server/registration"
+import { supabaseAuthEnv } from "@/lib/supabase-auth-env"
 
 export const metadata: Metadata = {
   title: "Register | St. John's Hacks",
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
 // - not open yet: they're all set, and we'll email them.
 export default function RegisterPage() {
   return (
-    <Suspense fallback={<Card className="h-80 animate-pulse" />}>
+    <Suspense fallback={<div className="h-80 animate-pulse rounded-xl bg-white/5" />}>
       <Registration />
     </Suspense>
   )
@@ -54,20 +55,30 @@ async function Registration() {
     )
   }
 
-  // A new application starts with the name from their account.
-  const initial = mine?.values ?? { ...emptyRegistration, full_name: member.name }
+  // A new application starts with the name from their account: the first and
+  // last name they signed up with, or (older accounts, with one full name)
+  // its first word and the rest.
+  const [first = "", ...rest] = member.name.trim().split(/\s+/)
+  const initial = mine?.values ?? {
+    ...emptyRegistration,
+    first_name: member.firstName || first,
+    last_name: member.firstName ? member.lastName : rest.join(" "),
+  }
   return (
-    // data-wide: the layout gives this card more room than the sign-in cards.
-    <Card data-wide>
-      <CardHeader>
-        <CardTitle className="font-display text-4xl tracking-tight uppercase">{registration.heading}</CardTitle>
-        <CardDescription>{registration.intro}</CardDescription>
-        {mine && (
-          <p className="text-xs font-semibold tracking-[0.15em] text-signal uppercase">Draft saved, not submitted yet</p>
-        )}
-      </CardHeader>
+    // No box: the form sits straight on the page's background.
+    <Card className="gap-8 overflow-visible bg-transparent ring-0 [--card-spacing:0]">
       <CardContent>
-        <RegistrationForm initial={initial} email={member.email} hasResume={mine?.hasResume ?? false} />
+        <RegistrationForm
+          initial={initial}
+          email={member.email}
+          hasResume={mine?.hasResume ?? false}
+          hasDraft={!!mine}
+          userId={member.id}
+          // For uploading the resume straight from the browser. The
+          // publishable key is meant to be public: storage's rules still
+          // only let them write their own folder.
+          supabase={supabaseAuthEnv()}
+        />
       </CardContent>
     </Card>
   )

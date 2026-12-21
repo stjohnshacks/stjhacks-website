@@ -1,18 +1,8 @@
 "use client"
 
-import {
-  CalendarDaysIcon,
-  FileTextIcon,
-  HelpCircleIcon,
-  LayoutDashboardIcon,
-  MailIcon,
-  ScaleIcon,
-  ShieldCheckIcon,
-  ZapIcon,
-} from "lucide-react"
+import { FileTextIcon, InboxIcon, LayoutDashboardIcon, SettingsIcon } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import type { ReactNode } from "react"
 
 import {
   Sidebar,
@@ -21,35 +11,48 @@ import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { contact } from "@/lib/content"
 
-// The hacker dashboard's left panel, from shadcn's sidebar-01: the name at the
-// top, the dashboard's pages, links to the site's info, and the signed-in
-// hacker at the bottom (passed in as `footer`, since it's loaded per request).
-// On phones it slides in from the left via the button in the page header.
+// The dashboards' left panel, from shadcn's sidebar-01: the hacker dashboard's
+// pages, or (menu "admin") the admin dashboard's. The name and Sign out are
+// in the navbar above.
+// On phones it slides in from the left via the button in the navbar.
 
-/** The dashboard's own pages. Keep in step with DashboardHeader's titles. */
-export const dashboardPages = [
-  { title: "Overview", href: "/dashboard", icon: LayoutDashboardIcon },
-  { title: "Application", href: "/dashboard/application", icon: FileTextIcon },
-  { title: "Event", href: "/dashboard/event", icon: CalendarDaysIcon },
-]
+/** Each dashboard's pages, its group's label, and which pages count as each. */
+const MENUS = {
+  hacker: {
+    label: "Dashboard",
+    pages: [
+      { title: "Overview", href: "/dashboard", icon: LayoutDashboardIcon },
+      { title: "View Application", href: "/dashboard/application", icon: FileTextIcon },
+    ],
+  },
+  admin: {
+    label: "Admin",
+    // Applications covers the list and each application (/admin/applications/...).
+    pages: [{ title: "Applications", href: "/admin", icon: InboxIcon, also: "/admin/applications/" }],
+  },
+} as const
 
-const resources = [
-  { title: "FAQ", href: "/dashboard/event#faq", icon: HelpCircleIcon },
-  { title: "Code of Conduct", href: "/code-of-conduct", icon: ScaleIcon },
-  { title: "Privacy Policy", href: "/privacy", icon: ShieldCheckIcon },
-  { title: "Email us", href: `mailto:${contact.email}`, icon: MailIcon },
-]
+/**
+ * The menu items: the page you're on has red text (and icon); hovering shows
+ * a red outline. Never a highlight behind them.
+ */
+const ITEM =
+  "hover:bg-transparent hover:text-sidebar-foreground hover:ring-1 hover:ring-primary active:bg-transparent data-active:bg-transparent data-active:text-primary data-active:hover:text-primary"
 
-export function AppSidebar({ footer, ...props }: React.ComponentProps<typeof Sidebar> & { footer: ReactNode }) {
+/** At the bottom of the panel, under a line. */
+const SETTINGS = { title: "Settings", href: "/dashboard/settings" }
+
+export function AppSidebar({
+  menu: which = "hacker",
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { menu?: keyof typeof MENUS }) {
+  const menu = MENUS[which]
   const pathname = usePathname()
   const { isMobile, setOpenMobile } = useSidebar()
   // On phones the panel covers the page, so close it after picking a page.
@@ -57,31 +60,16 @@ export function AppSidebar({ footer, ...props }: React.ComponentProps<typeof Sid
 
   return (
     <Sidebar {...props}>
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link href="/" />}>
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <ZapIcon className="size-4" aria-hidden="true" />
-              </div>
-              <div className="flex flex-col gap-0.5 leading-none">
-                <span className="font-bold uppercase">St. John&apos;s Hacks</span>
-                <span className="text-xs text-sidebar-foreground/60">Hacker dashboard</span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Dashboard</SidebarGroupLabel>
+          <SidebarGroupLabel>{menu.label}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {dashboardPages.map((page) => (
+              {menu.pages.map((page) => (
                 <SidebarMenuItem key={page.href}>
                   <SidebarMenuButton
-                    isActive={pathname === page.href}
+                    className={ITEM}
+                    isActive={pathname === page.href || ("also" in page && pathname.startsWith(page.also))}
                     render={<Link href={page.href} onClick={closeOnPhone} />}
                   >
                     <page.icon aria-hidden="true" />
@@ -92,26 +80,22 @@ export function AppSidebar({ footer, ...props }: React.ComponentProps<typeof Sid
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Resources</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {resources.map((link) => (
-                <SidebarMenuItem key={link.title}>
-                  <SidebarMenuButton render={<Link href={link.href} onClick={closeOnPhone} />}>
-                    <link.icon aria-hidden="true" />
-                    <span>{link.title}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
       </SidebarContent>
-
-      <SidebarFooter>{footer}</SidebarFooter>
-      <SidebarRail />
+      {/* Settings at the very bottom, with a line above it. */}
+      <SidebarFooter className="border-t border-sidebar-border">
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className={ITEM}
+              isActive={pathname === SETTINGS.href}
+              render={<Link href={SETTINGS.href} onClick={closeOnPhone} />}
+            >
+              <SettingsIcon aria-hidden="true" />
+              <span>{SETTINGS.title}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
     </Sidebar>
   )
 }

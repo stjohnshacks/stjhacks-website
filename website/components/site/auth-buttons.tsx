@@ -24,7 +24,7 @@ export function SignInButton({ className }: { className?: string }) {
 export function RegisterButton({ className, onNavigate }: { className?: string; onNavigate?: () => void }) {
   return (
     <Button nativeButton={false} size="lg" render={<Link href={registerHref} onClick={onNavigate} />} className={className}>
-      Register
+      Apply now
     </Button>
   )
 }

@@ -4,6 +4,34 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js"
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js"
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 
+import {
+  BUILDING_NAVY,
+  BUILDING_NAVY_TOP,
+  CAMERA_Z,
+  CLOUD_DARK as CLOUD_DARK_HEX,
+  CLOUD_FLASH as CLOUD_FLASH_HEX,
+  CLOUD_LIGHT as CLOUD_LIGHT_HEX,
+  FOV,
+  GROUND,
+  LAYERS,
+  MAX_ASPECT,
+  MOON,
+  PUFF_SIZE,
+  MOON_Z,
+  RED as RED_HEX,
+  SCENE_SEED,
+  SKY_COLORS,
+  SKY_Z,
+  boltStrokes,
+  cloudLayout,
+  halfH,
+  mulberry32,
+  range,
+  skylineLayers,
+  starField,
+  type V2,
+} from "./skyline-data"
+
 // The hero background: a night-time New York skyline under storm clouds that
 // throw red lightning. Everything is generated in code, so there are no
 // models or textures to download.
@@ -11,20 +39,10 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 // Layout: the camera sits at z = CAMERA_Z looking down -z. Each layer is a flat
 // plane at its own depth, sized in "half-heights" of the view at that depth,
 // so the composition holds at any aspect ratio and the layers parallax as the
-// camera moves.
+// camera moves. Where everything goes comes from skyline-data.ts; this file
+// turns it into meshes, shaders and animation.
 
-const CAMERA_Z = 10
-const FOV = 45
-const TAN = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
-/** Half the visible height of the view at depth z. */
-const halfH = (z: number) => TAN * (CAMERA_Z - z)
-/** Widest aspect ratio the skyline has to cover, plus parallax margin. */
-const MAX_ASPECT = 3.4
-
-const SKY_Z = -40
-const STAR_Z = -38
-
-const RED = new THREE.Color("#ff1f3d")
+const RED = new THREE.Color(RED_HEX)
 
 export type StormScene = {
   /** Fires a bolt toward a point on the screen (client coordinates). */
@@ -40,19 +58,6 @@ export type StormOptions = {
   onReady?: () => void
 }
 
-// Seeded so the skyline is the same on every visit.
-function mulberry32(seed: number) {
-  return () => {
-    seed |= 0
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-const range = (rand: () => number, min: number, max: number) => min + rand() * (max - min)
-
 /* -------------------------------------------------------------------------- */
 /* Sky and stars                                                              */
 /* -------------------------------------------------------------------------- */
@@ -63,10 +68,10 @@ function createSky() {
   const material = new THREE.ShaderMaterial({
     depthWrite: false,
     uniforms: {
-      uTop: { value: new THREE.Color("#060c22") },
-      uMid: { value: new THREE.Color("#0c1a40") },
-      uHorizon: { value: new THREE.Color("#1d2c5e") },
-      uHaze: { value: new THREE.Color("#3b1838") },
+      uTop: { value: new THREE.Color(SKY_COLORS.top) },
+      uMid: { value: new THREE.Color(SKY_COLORS.mid) },
+      uHorizon: { value: new THREE.Color(SKY_COLORS.horizon) },
+      uHaze: { value: new THREE.Color(SKY_COLORS.haze) },
       uFlash: { value: 0 },
       uFlashX: { value: 0.5 },
       uFlashColor: { value: RED.clone() },
@@ -104,17 +109,7 @@ function createSky() {
 }
 
 function createStars(rand: () => number) {
-  const count = 320
-  const hh = halfH(STAR_Z)
-  const positions = new Float32Array(count * 3)
-  const seeds = new Float32Array(count)
-  for (let i = 0; i < count; i++) {
-    positions[i * 3] = range(rand, -hh * MAX_ASPECT, hh * MAX_ASPECT)
-    // Fewer stars near the horizon, where the city glow washes them out.
-    positions[i * 3 + 1] = hh * (1.2 - Math.pow(rand(), 0.7) * 1.15)
-    positions[i * 3 + 2] = STAR_Z
-    seeds[i] = rand()
-  }
+  const { positions, seeds } = starField(rand)
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3))
   geometry.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1))
@@ -149,12 +144,10 @@ function createStars(rand: () => number) {
 /* Moon                                                                       */
 /* -------------------------------------------------------------------------- */
 
-const MOON_Z = -30
-
 /** A glowing white moon, behind the clouds so they drift across it. */
 function createMoon() {
   const hh = halfH(MOON_Z)
-  const radius = hh * 0.13
+  const radius = hh * MOON.radius
   // The plane is much bigger than the disc to leave room for the halo.
   const size = radius * 9
   const material = new THREE.ShaderMaterial({
@@ -212,7 +205,7 @@ function createMoon() {
     `,
   })
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), material)
-  mesh.position.set(0, 0.3 * hh, MOON_Z)
+  mesh.position.set(0, MOON.y * hh, MOON_Z)
   // Keeps the moon tucked against the left edge at any aspect ratio.
   const placeLeft = (aspect: number) => {
     mesh.position.x = -hh * aspect + radius * 1.5
@@ -520,185 +513,6 @@ function createSignal(rand: () => number) {
 /* Skyline                                                                    */
 /* -------------------------------------------------------------------------- */
 
-// Piece kinds, read by the building shader.
-const KIND_WINDOWS = 0 // facade with lit windows
-const KIND_PLAIN = 1 // spires, masts, rooftop boxes
-const KIND_METAL = 2 // Chrysler's steel crown, catches the lightning
-
-type LayerSpec = {
-  z: number
-  base: string
-  top: string
-  windows: number // share of windows that are lit
-  windowBright: number
-  widths: [number, number] // building widths, in half-heights
-  heights: [number, number] // building heights above ground, in half-heights
-  lightSize: number
-}
-
-const BUILDING_NAVY = "#0d1838"
-// A touch lighter toward the rooftops.
-const BUILDING_NAVY_TOP = "#15224d"
-
-const LAYERS: LayerSpec[] = [
-  // Every layer is the same navy; the windows alone set the layers apart.
-  { z: -15, base: BUILDING_NAVY, top: BUILDING_NAVY_TOP, windows: 0.3, windowBright: 0.3, widths: [0.05, 0.14], heights: [0.5, 0.9], lightSize: 2 },
-  { z: -7, base: BUILDING_NAVY, top: BUILDING_NAVY_TOP, windows: 0.36, windowBright: 0.6, widths: [0.07, 0.19], heights: [0.42, 0.82], lightSize: 3 },
-  { z: -1.5, base: BUILDING_NAVY, top: BUILDING_NAVY_TOP, windows: 0.38, windowBright: 0.75, widths: [0.11, 0.28], heights: [0.22, 0.48], lightSize: 4 },
-]
-
-/** Ground line, a little below the bottom of the screen, in half-heights. */
-const GROUND = -1.15
-
-/** Stretches every building (landmarks included) to make the whole skyline taller. */
-const CITY_SCALE = 1.4
-
-class SkylineBuilder {
-  positions: number[] = []
-  seeds: number[] = []
-  kinds: number[] = []
-  lights: number[] = []
-  z = 0
-
-  private push(points: [number, number][], seed: number, kind: number) {
-    for (const [x, y] of points) {
-      this.positions.push(x, y, this.z)
-      this.seeds.push(seed)
-      this.kinds.push(kind)
-    }
-  }
-
-  /** Axis-aligned block from y0 to y1. */
-  rect(x0: number, x1: number, y0: number, y1: number, seed: number, kind = KIND_WINDOWS) {
-    this.quad([x0, y0], [x1, y0], [x1, y1], [x0, y1], seed, kind)
-  }
-
-  /** Four corners, counter-clockwise from bottom-left. */
-  quad(a: [number, number], b: [number, number], c: [number, number], d: [number, number], seed: number, kind: number) {
-    this.push([a, b, c, a, c, d], seed, kind)
-  }
-
-  tri(a: [number, number], b: [number, number], c: [number, number], seed: number, kind: number) {
-    this.push([a, b, c], seed, kind)
-  }
-
-  light(x: number, y: number, size: number) {
-    this.lights.push(x, y, this.z + 0.01, size)
-  }
-}
-
-/** Empire State Building, centered at cx. u is one hundredth of a half-height. */
-function empireState(b: SkylineBuilder, cx: number, g: number, u: number, seed: number) {
-  const r = (x0: number, x1: number, y0: number, y1: number, kind = KIND_WINDOWS) =>
-    b.rect(cx + x0 * u, cx + x1 * u, g + y0 * u, g + y1 * u, seed, kind)
-  r(-10, 10, 0, 62)
-  r(-7.5, 7.5, 0, 92)
-  r(-5, 5, 92, 101)
-  r(-3.6, 3.6, 101, 106, KIND_PLAIN)
-  r(-2.6, 2.6, 106, 112, KIND_PLAIN)
-  r(-1.7, 1.7, 112, 117, KIND_PLAIN)
-  r(-0.7, 0.7, 117, 128, KIND_PLAIN)
-  b.tri([cx - 0.35 * u, g + 128 * u], [cx + 0.35 * u, g + 128 * u], [cx, g + 137 * u], seed, KIND_PLAIN)
-  b.light(cx, g + 137 * u, 1)
-}
-
-/** Chrysler Building: tiers, a stepped steel crown and a needle. */
-function chrysler(b: SkylineBuilder, cx: number, g: number, u: number, seed: number) {
-  const r = (x0: number, x1: number, y0: number, y1: number, kind = KIND_WINDOWS) =>
-    b.rect(cx + x0 * u, cx + x1 * u, g + y0 * u, g + y1 * u, seed, kind)
-  r(-9, 9, 0, 55)
-  r(-6.5, 6.5, 0, 88)
-  r(-4.8, 4.8, 88, 95)
-  // Crown: narrowing steel tiers.
-  const tiers = [
-    [4.4, 3.4, 95, 99.5],
-    [3.4, 2.5, 99.5, 104],
-    [2.5, 1.7, 104, 108],
-    [1.7, 1.0, 108, 112],
-  ]
-  for (const [w0, w1, y0, y1] of tiers) {
-    b.quad(
-      [cx - w0 * u, g + y0 * u],
-      [cx + w0 * u, g + y0 * u],
-      [cx + w1 * u, g + y1 * u],
-      [cx - w1 * u, g + y1 * u],
-      seed,
-      KIND_METAL,
-    )
-  }
-  b.tri([cx - 1 * u, g + 112 * u], [cx + 1 * u, g + 112 * u], [cx, g + 126 * u], seed, KIND_METAL)
-  b.light(cx, g + 126 * u, 1)
-}
-
-/** One World Trade Center: a tapering tower and a long spire. */
-function oneWtc(b: SkylineBuilder, cx: number, g: number, u: number, seed: number) {
-  b.rect(cx - 7 * u, cx + 7 * u, g, g + 22 * u, seed)
-  b.quad(
-    [cx - 7 * u, g + 22 * u],
-    [cx + 7 * u, g + 22 * u],
-    [cx + 4.4 * u, g + 104 * u],
-    [cx - 4.4 * u, g + 104 * u],
-    seed,
-    KIND_WINDOWS,
-  )
-  b.rect(cx - 3.2 * u, cx + 3.2 * u, g + 104 * u, g + 107 * u, seed, KIND_PLAIN)
-  b.tri([cx - 0.45 * u, g + 107 * u], [cx + 0.45 * u, g + 107 * u], [cx, g + 130 * u], seed, KIND_PLAIN)
-  b.light(cx, g + 130 * u, 1)
-}
-
-/** An ordinary tower with a random roof. Heights and widths in world units. */
-function genericBuilding(
-  b: SkylineBuilder,
-  rand: () => number,
-  x0: number,
-  w: number,
-  g: number,
-  top: number,
-  seed: number,
-  isTall: boolean,
-) {
-  const x1 = x0 + w
-  const roll = rand()
-  if (roll < 0.35) {
-    // Plain block, sometimes with a water tower.
-    b.rect(x0, x1, g, top, seed)
-    if (rand() < 0.5 && w > 0) {
-      const tx = x0 + w * range(rand, 0.2, 0.6)
-      const tw = w * 0.18
-      b.rect(tx, tx + tw, top, top + tw * 0.9, seed, KIND_PLAIN)
-      b.tri([tx - tw * 0.1, top + tw * 0.9], [tx + tw * 1.1, top + tw * 0.9], [tx + tw / 2, top + tw * 1.5], seed, KIND_PLAIN)
-    }
-  } else if (roll < 0.7) {
-    // Wedding-cake setbacks.
-    const tiers = 2 + Math.floor(rand() * 2)
-    let y = g
-    let inset = 0
-    const step = (top - g) / (tiers + 1.5)
-    for (let t = 0; t < tiers; t++) {
-      const yTop = t === tiers - 1 ? top : y + step * (t === 0 ? 2 : 1)
-      b.rect(x0 + inset, x1 - inset, g, yTop, seed)
-      y = yTop
-      inset += w * range(rand, 0.1, 0.16)
-    }
-  } else if (roll < 0.85) {
-    // Pyramid roof.
-    b.rect(x0, x1, g, top, seed)
-    b.tri([x0 + w * 0.08, top], [x1 - w * 0.08, top], [x0 + w / 2, top + w * 0.45], seed, KIND_PLAIN)
-  } else {
-    // Slanted roof, like Citigroup Center.
-    const rise = w * 0.5
-    b.rect(x0, x1, g, top, seed)
-    b.tri([x0, top], [x1, top], [x0, top + rise], seed, KIND_PLAIN)
-  }
-  if (isTall) {
-    // Antenna with an aircraft warning light.
-    const ax = x0 + w / 2
-    const ah = w * range(rand, 0.6, 1.2)
-    b.rect(ax - w * 0.02, ax + w * 0.02, top, top + ah, seed, KIND_PLAIN)
-    b.light(ax, top + ah, 1)
-  }
-}
-
 const buildingVertex = /* glsl */ `
   attribute float aSeed;
   attribute float aKind;
@@ -767,47 +581,7 @@ function createSkyline(rand: () => number) {
   const materials: THREE.ShaderMaterial[] = []
   const lightMaterials: THREE.ShaderMaterial[] = []
 
-  LAYERS.forEach((spec, layerIndex) => {
-    const hh = halfH(spec.z)
-    const g = GROUND * hh
-    const u = (hh / 100) * CITY_SCALE
-    const b = new SkylineBuilder()
-    const limit = hh * MAX_ASPECT
-    let seed = layerIndex * 1000
-
-    // Landmarks, kept near the center so they show on phones too.
-    type Landmark = { x0: number; x1: number }
-    const landmarks: Landmark[] = []
-    if (layerIndex === 0) {
-      oneWtc(b, -0.95 * hh, g, u, ++seed)
-      landmarks.push({ x0: -0.95 * hh - 8 * u, x1: -0.95 * hh + 8 * u })
-    }
-    if (layerIndex === 1) {
-      empireState(b, -0.22 * hh, g, u, ++seed)
-      chrysler(b, 0.34 * hh, g, u, ++seed)
-      landmarks.push({ x0: -0.22 * hh - 11 * u, x1: -0.22 * hh + 11 * u })
-      landmarks.push({ x0: 0.34 * hh - 10 * u, x1: 0.34 * hh + 10 * u })
-    }
-
-    let x = -limit
-    let index = 0
-    while (x < limit) {
-      const w = range(rand, spec.widths[0], spec.widths[1]) * hh
-      const center = x + w / 2
-      // Taller in Midtown, lower toward the edges.
-      const envelope = 0.75 + 0.35 * Math.exp(-Math.pow(center / (hh * 1.4), 2))
-      let height = range(rand, spec.heights[0], spec.heights[1]) * envelope * CITY_SCALE
-      // Keep the landmarks clear of anything taller.
-      for (const lm of landmarks) {
-        if (x + w > lm.x0 && x < lm.x1) height = Math.min(height, 0.68 * CITY_SCALE)
-      }
-      const isTall = height > spec.heights[1] * 0.92 * CITY_SCALE
-      b.z = index * 0.002
-      genericBuilding(b, rand, x, w, g, g + height * hh, ++seed, isTall)
-      x += w + (rand() < 0.25 ? range(rand, 0, 0.03) * hh : 0)
-      index++
-    }
-
+  skylineLayers(rand).forEach(({ spec, hh, builder: b, lightSeeds }) => {
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(b.positions, 3))
     geometry.setAttribute("aSeed", new THREE.Float32BufferAttribute(b.seeds, 1))
@@ -837,14 +611,12 @@ function createSkyline(rand: () => number) {
     materials.push(material)
 
     // Blinking red aircraft warning lights on the tallest roofs.
-    const count = b.lights.length / 4
+    const count = lightSeeds.length
     const lightPositions = new Float32Array(count * 3)
-    const lightSeeds = new Float32Array(count)
     for (let i = 0; i < count; i++) {
       lightPositions[i * 3] = b.lights[i * 4]
       lightPositions[i * 3 + 1] = b.lights[i * 4 + 1]
       lightPositions[i * 3 + 2] = b.lights[i * 4 + 2]
-      lightSeeds[i] = rand()
     }
     const lightGeometry = new THREE.BufferGeometry()
     lightGeometry.setAttribute("position", new THREE.BufferAttribute(lightPositions, 3))
@@ -888,17 +660,12 @@ function createSkyline(rand: () => number) {
 /* -------------------------------------------------------------------------- */
 
 /** A soft, lumpy puff drawn on a canvas, used for every cloud sprite. */
-function createPuffTexture(rand: () => number) {
-  const size = 256
+function createPuffTexture(blobs: { x: number; y: number; r: number }[]) {
+  const size = PUFF_SIZE
   const canvas = document.createElement("canvas")
   canvas.width = canvas.height = size
   const ctx = canvas.getContext("2d")!
-  for (let i = 0; i < 46; i++) {
-    const angle = rand() * Math.PI * 2
-    const dist = Math.pow(rand(), 0.8) * size * 0.26
-    const x = size / 2 + Math.cos(angle) * dist
-    const y = size / 2 + Math.sin(angle) * dist * 0.75
-    const r = range(rand, size * 0.1, size * 0.24)
+  for (const { x, y, r } of blobs) {
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, r)
     gradient.addColorStop(0, "rgba(255,255,255,0.22)")
     gradient.addColorStop(1, "rgba(255,255,255,0)")
@@ -919,45 +686,32 @@ type Cloud = {
   glow: number // the cloud's own flash, from bolts it throws
 }
 
-const CLOUD_DARK = new THREE.Color("#141c3d")
-const CLOUD_LIGHT = new THREE.Color("#2b3766")
-const CLOUD_FLASH = new THREE.Color("#c4203d")
+const CLOUD_DARK = new THREE.Color(CLOUD_DARK_HEX)
+const CLOUD_LIGHT = new THREE.Color(CLOUD_LIGHT_HEX)
+const CLOUD_FLASH = new THREE.Color(CLOUD_FLASH_HEX)
 
 function createClouds(rand: () => number) {
   const group = new THREE.Group()
-  const textures = [createPuffTexture(rand), createPuffTexture(rand), createPuffTexture(rand)]
+  const layout = cloudLayout(rand)
+  const textures = layout.puffs.map(createPuffTexture)
   const clouds: Cloud[] = []
-  const count = 13
 
-  for (let i = 0; i < count; i++) {
-    const z = range(rand, -18, -9)
-    const hh = halfH(z)
-    const limit = hh * MAX_ASPECT * 0.75
+  for (const spec of layout.clouds) {
     const cloud = new THREE.Group()
-    // Spread evenly across the width, then jitter.
-    const x = -limit + ((i + rand() * 0.8) / count) * limit * 2
-    cloud.position.set(x, hh * range(rand, 0.3, 0.82), z)
+    cloud.position.set(spec.x, spec.y, spec.z)
 
-    const dark = new THREE.SpriteMaterial({ map: textures[i % 3], color: CLOUD_DARK.clone(), transparent: true, depthWrite: false, opacity: 0.95 })
-    const light = new THREE.SpriteMaterial({ map: textures[(i + 1) % 3], color: CLOUD_LIGHT.clone(), transparent: true, depthWrite: false, opacity: 0.8 })
+    const dark = new THREE.SpriteMaterial({ map: textures[spec.darkPuff], color: CLOUD_DARK.clone(), transparent: true, depthWrite: false, opacity: 0.95 })
+    const light = new THREE.SpriteMaterial({ map: textures[spec.lightPuff], color: CLOUD_LIGHT.clone(), transparent: true, depthWrite: false, opacity: 0.8 })
 
-    const width = hh * range(rand, 0.45, 0.95)
-    const height = width * range(rand, 0.18, 0.28)
-    const puffs = 10 + Math.floor(rand() * 8)
-    for (let p = 0; p < puffs; p++) {
-      const px = range(rand, -0.5, 0.5) * width
-      const edge = 1 - Math.abs(px) / (width / 2)
-      const py = range(rand, -0.5, 0.5) * height * (0.4 + edge)
-      const isTop = py > 0
+    for (const { x, y, size, isTop } of spec.sprites) {
       const sprite = new THREE.Sprite(isTop ? light : dark)
-      const s = width * range(rand, 0.28, 0.5) * (0.6 + edge * 0.6)
-      sprite.scale.set(s * 1.4, s, 1)
+      sprite.scale.set(size * 1.4, size, 1)
       // Lighter puffs sit in front so the tops catch the light.
-      sprite.position.set(px, py, isTop ? 0.05 : 0)
+      sprite.position.set(x, y, isTop ? 0.05 : 0)
       cloud.add(sprite)
     }
     group.add(cloud)
-    clouds.push({ group: cloud, dark, light, speed: range(rand, 0.04, 0.12), limit, glow: 0 })
+    clouds.push({ group: cloud, dark, light, speed: spec.speed, limit: spec.limit, glow: 0 })
   }
   return { group, clouds, textures }
 }
@@ -965,30 +719,6 @@ function createClouds(rand: () => number) {
 /* -------------------------------------------------------------------------- */
 /* Lightning                                                                  */
 /* -------------------------------------------------------------------------- */
-
-type V2 = [number, number]
-
-/** A jagged path from a to b, made by repeatedly displacing midpoints. */
-function jaggedPath(a: V2, b: V2, rand: () => number, levels: number, roughness: number): V2[] {
-  let points: V2[] = [a, b]
-  let offset = Math.hypot(b[0] - a[0], b[1] - a[1]) * roughness
-  for (let level = 0; level < levels; level++) {
-    const next: V2[] = []
-    for (let i = 0; i < points.length - 1; i++) {
-      const p = points[i]
-      const q = points[i + 1]
-      const dx = q[0] - p[0]
-      const dy = q[1] - p[1]
-      const len = Math.hypot(dx, dy) || 1
-      const shift = (rand() * 2 - 1) * offset
-      next.push(p, [(p[0] + q[0]) / 2 + (-dy / len) * shift, (p[1] + q[1]) / 2 + (dx / len) * shift])
-    }
-    next.push(points[points.length - 1])
-    points = next
-    offset *= 0.52
-  }
-  return points
-}
 
 /** A flat ribbon along the path, tapering toward the end. */
 function ribbon(points: V2[], width: number, z: number) {
@@ -1086,20 +816,8 @@ function createBolt(rand: () => number, start: V2, end: V2, z: number, cloud: Cl
     strengths.push(strength * 0.75, strength)
   }
 
-  const main = jaggedPath(start, end, rand, 7, 0.16)
-  addStroke(main, 0.12, 1)
-
-  // Forks off the upper part of the main stroke.
-  const forks = 2 + Math.floor(rand() * 3)
-  for (let f = 0; f < forks; f++) {
-    const i = Math.floor(range(rand, 0.1, 0.65) * main.length)
-    const from = main[i]
-    const remaining = Math.hypot(end[0] - from[0], end[1] - from[1])
-    const angle = Math.atan2(end[1] - from[1], end[0] - from[0]) + (rand() < 0.5 ? -1 : 1) * range(rand, 0.35, 0.9)
-    const length = remaining * range(rand, 0.25, 0.5)
-    const to: V2 = [from[0] + Math.cos(angle) * length, from[1] + Math.sin(angle) * length]
-    addStroke(jaggedPath(from, to, rand, 5, 0.2), 0.045, 0.6)
-  }
+  // The main stroke, then forks off its upper part.
+  for (const { path, width, strength } of boltStrokes(rand, start, end)) addStroke(path, width, strength)
 
   return { group, geometries, materials, strengths, age: 0, life: range(rand, 0.45, 0.75), x: start[0], dist: CAMERA_Z - z, cloud }
 }
@@ -1133,7 +851,7 @@ export function createStormScene(container: HTMLElement, options: StormOptions):
     return null
   }
 
-  const rand = mulberry32(1870) // St. John's was founded in 1870.
+  const rand = mulberry32(SCENE_SEED)
   const fx = mulberry32(Date.now() % 100000) // Lightning differs on each visit.
 
   const pixelRatio = Math.min(window.devicePixelRatio, 1.75)

@@ -5,12 +5,11 @@ import { cookies } from "next/headers"
 import { connection } from "next/server"
 import { cache } from "react"
 
-import { providers } from "@/lib/auth"
 import { supabaseAuthEnv } from "@/lib/supabase-auth-env"
 
 // The only module that signs people in or reads who's signed in. Sign-in runs
-// through Supabase Auth (email and password, Google, GitHub), with the
-// session kept in cookies.
+// through Supabase Auth (email and password), with the session kept in
+// cookies.
 
 /** A Supabase client for this request, acting as whoever is signed in. */
 export async function createAuthClient() {
@@ -40,7 +39,12 @@ export async function createAuthClient() {
 
 /** What the pages show about the signed-in person. */
 export type Member = {
+  /** Their Supabase user id (their resume lives at <id>/resume.pdf). */
+  id: string
   name: string
+  /** As they typed them at sign-up (blank for older accounts, which only have a full name). */
+  firstName: string
+  lastName: string
   email: string
   avatarUrl: string | null
   provider: string
@@ -57,9 +61,12 @@ export const getCurrentMember = cache(async function getCurrentMember(): Promise
   const { user } = data
   const meta = user.user_metadata ?? {}
   const via = user.app_metadata?.provider
-  const provider = via === "email" ? "email" : (providers.find((p) => p.id === via)?.label ?? "your account")
+  const provider = via === "email" ? "email" : "your account"
   return {
+    id: user.id,
     name: meta.full_name || meta.name || meta.user_name || user.email?.split("@")[0] || "Hacker",
+    firstName: typeof meta.first_name === "string" ? meta.first_name : "",
+    lastName: typeof meta.last_name === "string" ? meta.last_name : "",
     email: user.email ?? "",
     avatarUrl: meta.avatar_url || meta.picture || null,
     provider,

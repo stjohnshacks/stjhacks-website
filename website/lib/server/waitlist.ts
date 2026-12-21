@@ -64,7 +64,7 @@ async function sendConfirmation(
       {
         from,
         to: email,
-        subject: "You're on the St. John's Hacks waitlist ⚡",
+        subject: "You're on the St. John's Hacks waitlist",
         text: confirmationText(name),
         html: confirmationHtml(name),
       },
@@ -98,9 +98,7 @@ function escapeHtml(value: string) {
 }
 
 // Date and venue come from lib/content.ts, so the email always matches the site.
-const confirmationText = (name: string) => `RED STORM ALERT
-
-Hi ${name}, you're on the St. John's Hacks waitlist.
+const confirmationText = (name: string) => `Hi ${name}, you're on the St. John's Hacks waitlist.
 
 A Red Storm is brewing over NYC. Registration isn't open yet. When it opens, we'll email you first so you can grab your spot.
 
@@ -114,17 +112,15 @@ See you there,
 The St. John's Hacks team
 ${contact.email}`
 
-// The email, styled like the site: the navy night, St. John's red, condensed
-// all-caps headings, a RED STORM ALERT band like the past events' crawl, and
-// white-outlined fact boxes like the wing's. Email apps only handle simple
-// HTML, so it's tables and inline styles, with fallbacks for the fonts.
+// The email, styled like the site: the navy background with the boxes' blue
+// outline, St. John's red for the title, white text, and condensed all-caps
+// headings. Email apps only handle simple HTML, so it's tables and inline
+// styles, with fallbacks for the fonts.
 const NAVY = "#050a1a"
-const PANEL = "#0b1430"
 const RED = "#cf102d"
-const CREAM = "#f3eee4"
+const OUTLINE = "#2a3a6b" // the site's box outline
 const DISPLAY = "Anton, Impact, 'Arial Narrow Bold', 'Arial Black', sans-serif"
 const TEXT = "'Space Grotesk', 'Helvetica Neue', Arial, sans-serif"
-const BOLT = '<span style="font-family:Arial,sans-serif;">&#991;</span>' // ϟ
 
 const confirmationHtml = (name: string) => `<!doctype html>
 <html lang="en">
@@ -143,22 +139,17 @@ const confirmationHtml = (name: string) => `<!doctype html>
         <td align="center" style="padding:32px 12px;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
             <tr>
-              <td style="background:${RED};padding:10px 16px;font-family:${DISPLAY};font-size:15px;letter-spacing:2px;color:#ffffff;text-transform:uppercase;text-align:center;">
-                ${BOLT}&nbsp; Red Storm Alert &nbsp;${BOLT}&nbsp; Red Storm Alert &nbsp;${BOLT}
-              </td>
-            </tr>
-            <tr>
-              <td style="background:${PANEL};padding:36px 28px 32px;border-left:1px solid #1d2742;border-right:1px solid #1d2742;border-bottom:1px solid #1d2742;">
+              <td style="background:${NAVY};padding:36px 28px 32px;border:1px solid ${OUTLINE};border-radius:12px;">
                 <p style="margin:0;font-family:${DISPLAY};font-size:52px;line-height:0.95;letter-spacing:-0.5px;color:${RED};text-transform:uppercase;">St. John&rsquo;s<br>Hacks</p>
                 <p style="margin:16px 0 0;font-family:${TEXT};font-size:14px;line-height:1.5;font-weight:700;letter-spacing:0.5px;color:#ffffff;text-transform:uppercase;">A Red Storm is brewing over NYC.</p>
 
-                <p style="margin:32px 0 0;font-family:${DISPLAY};font-size:30px;line-height:1.1;color:#ffffff;text-transform:uppercase;">You&rsquo;re on the list, ${escapeHtml(name)}.</p>
-                <p style="margin:12px 0 0;font-family:${TEXT};font-size:16px;line-height:1.6;color:${CREAM};">Registration isn&rsquo;t open yet. When it opens, you&rsquo;ll be the first to know, so you can grab your spot for 36 hours of building something real.</p>
+                <p style="margin:32px 0 0;font-family:${DISPLAY};font-size:38px;line-height:1.05;color:${RED};text-transform:uppercase;">You&rsquo;re on the list, ${escapeHtml(name)}.</p>
+                <p style="margin:12px 0 0;font-family:${TEXT};font-size:16px;line-height:1.6;color:#ffffff;">Registration isn&rsquo;t open yet. When it opens, you&rsquo;ll be the first to know, so you can grab your spot for 36 hours of building something real.</p>
 
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;">
                   <tr>
                     <td valign="top" style="padding-bottom:10px;">
-                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px solid #ffffff;border-radius:8px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${OUTLINE};border-radius:8px;">
                         <tr><td style="padding:12px 14px;">
                           <p style="margin:0;font-family:${TEXT};font-size:11px;font-weight:700;letter-spacing:2px;color:${RED};text-transform:uppercase;">When</p>
                           <p style="margin:4px 0 0;font-family:${DISPLAY};font-size:20px;line-height:1.15;color:#ffffff;text-transform:uppercase;">${escapeHtml(event.date)}</p>
@@ -168,11 +159,11 @@ const confirmationHtml = (name: string) => `<!doctype html>
                   </tr>
                   <tr>
                     <td valign="top">
-                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:2px solid #ffffff;border-radius:8px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${OUTLINE};border-radius:8px;">
                         <tr><td style="padding:12px 14px;">
                           <p style="margin:0;font-family:${TEXT};font-size:11px;font-weight:700;letter-spacing:2px;color:${RED};text-transform:uppercase;">Where</p>
                           <p style="margin:4px 0 0;font-family:${DISPLAY};font-size:20px;line-height:1.15;color:#ffffff;text-transform:uppercase;">${escapeHtml(location.place)}</p>
-                          <p style="margin:2px 0 0;font-family:${TEXT};font-size:13px;line-height:1.4;color:${CREAM};">${escapeHtml(location.campus)} &middot; ${escapeHtml(location.address)}</p>
+                          <p style="margin:2px 0 0;font-family:${TEXT};font-size:13px;line-height:1.4;color:#ffffff;">${escapeHtml(location.campus)} &middot; ${escapeHtml(location.address)}</p>
                         </td></tr>
                       </table>
                     </td>
@@ -181,19 +172,18 @@ const confirmationHtml = (name: string) => `<!doctype html>
 
                 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;">
                   <tr>
-                    <td style="background:${RED};border-radius:999px;">
+                    <td style="background:${RED};border-radius:6px;">
                       <a href="${escapeHtml(siteUrl)}" style="display:inline-block;padding:13px 26px;font-family:${TEXT};font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">Visit the site &rarr;</a>
                     </td>
                   </tr>
                 </table>
 
-                <p style="margin:32px 0 0;font-family:${TEXT};font-size:16px;line-height:1.6;color:${CREAM};">See you there,<br><strong style="color:#ffffff;">The St. John&rsquo;s Hacks team</strong></p>
+                <p style="margin:32px 0 0;font-family:${TEXT};font-size:16px;line-height:1.6;color:#ffffff;">See you there,<br><strong style="color:#ffffff;">The St. John&rsquo;s Hacks team</strong></p>
               </td>
             </tr>
             <tr>
               <td style="padding:20px 4px 0;font-family:${TEXT};font-size:12px;line-height:1.6;color:#8d8a86;">
-                <span style="color:${RED};font-size:14px;">${BOLT}</span>&nbsp;
-                You got this because you joined the waitlist at <a href="${escapeHtml(siteUrl)}" style="color:${CREAM};">St. John&rsquo;s Hacks</a>. Questions? Email <a href="mailto:${escapeHtml(contact.email)}" style="color:${CREAM};">${escapeHtml(contact.email)}</a>.
+                You got this because you joined the waitlist at <a href="${escapeHtml(siteUrl)}" style="color:#ffffff;">St. John&rsquo;s Hacks</a>. Questions? Email <a href="mailto:${escapeHtml(contact.email)}" style="color:#ffffff;">${escapeHtml(contact.email)}</a>.
               </td>
             </tr>
           </table>

@@ -6,13 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "export:skyline": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/export-skyline-svg.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@gsap/react": "^2.1.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
+    "@tanstack/react-table": "^9.3.3",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "gsap": "^3.15.1",

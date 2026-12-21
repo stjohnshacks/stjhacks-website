@@ -19,9 +19,10 @@ export function SimpleHeader({ sticky = false, backLink = true }: { sticky?: boo
       <Link
         href="/"
         aria-label="St. John's Hacks home"
-        className="rounded-full text-base font-bold text-white uppercase outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
+        // The site's logo: the name in red, in the display font.
+        className="rounded-full font-display text-2xl leading-none tracking-tight whitespace-nowrap text-primary uppercase outline-none focus-visible:ring-3 focus-visible:ring-ring/60"
       >
-        STJ HACKS
+        St. John&rsquo;s Hacks
       </Link>
       {backLink && (
         <Link

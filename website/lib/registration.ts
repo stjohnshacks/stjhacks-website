@@ -1,30 +1,53 @@
 // The registration form's questions, answer lists and rules. Shared by the
 // form (client) and its server action. The database checks the same limits
-// and required answers: keep this in step with
-// supabase/migrations/20261117000000_create_registrations.sql.
+// and required answers: keep this in step with the registrations migrations
+// in supabase/migrations/ (the latest is 20261220200000_two_short_answers.sql).
 
+import { COUNTRIES } from "@/lib/countries"
+
+export { COUNTRIES }
+
+// MLH's standard Level of Study answers, word for word, so they match MLH's
+// reporting.
 export const LEVELS_OF_STUDY = [
-  "Undergraduate (2-year)",
-  "Undergraduate (4-year)",
-  "Graduate",
-  "Bootcamp or certificate program",
-  "Recently graduated",
+  "Less than Secondary / High School",
+  "Secondary / High School",
+  "Undergraduate University (2 year - community college or similar)",
+  "Undergraduate University (3+ year)",
+  "Graduate University (Masters, Professional, Doctoral, etc)",
+  "Code School / Bootcamp",
+  "Other Vocational / Trade Program or Apprenticeship",
+  "Post Doctorate",
   "Other",
+  "I'm not currently a student",
+  "Prefer not to answer",
 ] as const
 
-export const SHIRT_SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL"] as const
-
-export const DIETARY = ["Vegetarian", "Vegan", "Halal", "Kosher", "Gluten-free", "Dairy-free", "Nut allergy"] as const
-
-export const HACKATHONS_ATTENDED = ["None, this is my first", "1–2", "3–5", "6 or more"] as const
-
-export const SKILL_LEVELS = [
-  "Beginner: I'm new to coding",
-  "Intermediate: I've built a few projects",
-  "Advanced: I build things regularly",
+// MLH's standard Major / Field of Study answers. Optional. "Other (please
+// specify)" opens a text box, and what's typed there is saved instead.
+export const MAJOR_OTHER = "Other (please specify)"
+export const MAJORS = [
+  "Computer science, computer engineering, or software engineering",
+  "Another engineering discipline (such as civil, electrical, mechanical, etc.)",
+  "Information systems, information technology, or system administration",
+  "A natural science (such as biology, chemistry, physics, etc.)",
+  "Mathematics or statistics",
+  "Web development or web design",
+  "Business discipline (such as accounting, finance, marketing, etc.)",
+  "Humanities discipline (such as literature, history, philosophy, etc.)",
+  "Social science (such as anthropology, psychology, political science, etc.)",
+  "Fine arts or performing arts (such as graphic design, music, studio art, etc.)",
+  "Health science (such as nursing, pharmacy, radiology, etc.)",
+  MAJOR_OTHER,
+  "Undecided / No Declared Major",
+  "My school does not offer majors / primary areas of study",
+  "Prefer not to answer",
 ] as const
 
-export const TEAM_STATUS = ["I have a team", "I'm looking for a team", "I'd like to work solo"] as const
+// MLH's standard dietary restriction answers, plus "None". Pick any (or
+// None, on its own); details (like what the allergy is) go in dietary_other.
+export const DIETARY_NONE = "None"
+export const DIETARY = ["Vegetarian", "Vegan", "Celiac Disease", "Allergies", "Kosher", "Halal", DIETARY_NONE] as const
 
 export const HEARD_FROM = [
   "Instagram",
@@ -36,33 +59,88 @@ export const HEARD_FROM = [
   "Other",
 ] as const
 
-// Optional demographics, to get a sense of who we reach. Never required, and
-// not used to decide who gets in.
-export const GENDERS = ["Woman", "Man", "Non-binary", "Another gender", "Prefer not to say"] as const
+// Optional demographics ("About you" on the final step), MLH's standard
+// answers. Never required, and not used to decide who gets in.
 
+// Gender and pronouns: the "other" option opens a text box, and what's typed
+// there is saved instead (so they're not checked against these lists).
+export const GENDER_SELF_DESCRIBE = "Prefer to self-describe"
+export const GENDERS = ["Man", "Woman", "Non-Binary", GENDER_SELF_DESCRIBE, "Prefer Not to Answer"] as const
+
+export const PRONOUNS_OTHER = "Other"
+export const PRONOUNS = ["She/Her", "He/Him", "They/Them", "She/They", "He/They", "Prefer Not to Answer", PRONOUNS_OTHER] as const
+
+// Pick all that apply. "Other (Please Specify)" opens a text box
+// (race_other); "Prefer Not to Answer" stands on its own.
+export const RACE_OTHER = "Other (Please Specify)"
+export const RACE_NONE = "Prefer Not to Answer"
 export const RACE_ETHNICITY = [
-  "American Indian or Alaska Native",
-  "Asian",
-  "Black or African American",
-  "Hispanic or Latino/a/x",
-  "Middle Eastern or North African",
-  "Native Hawaiian or Pacific Islander",
+  "Asian Indian",
+  "Black or African",
+  "Chinese",
+  "Filipino",
+  "Guamanian or Chamorro",
+  "Hispanic / Latino / Spanish Origin",
+  "Japanese",
+  "Korean",
+  "Middle Eastern",
+  "Native American or Alaskan Native",
+  "Native Hawaiian",
+  "Samoan",
+  "Vietnamese",
   "White",
-  "Another race or ethnicity",
-  "Prefer not to say",
+  "Other Asian (Thai, Cambodian, etc)",
+  "Other Pacific Islander",
+  RACE_OTHER,
+  RACE_NONE,
 ] as const
 
-export const FIRST_GENERATION = ["Yes", "No", "Not sure", "Prefer not to say"] as const
+export const UNDERREPRESENTED = ["Yes", "No", "Unsure"] as const
+
+export const SEXUAL_ORIENTATIONS = [
+  "Heterosexual or straight",
+  "Gay or lesbian",
+  "Bisexual",
+  "Different identity",
+  "Prefer Not to Answer",
+] as const
+
+// MLH's education levels, for the highest one completed.
+export const HIGHEST_EDUCATION = [
+  "Less than Secondary / High School",
+  "Secondary / High School",
+  "Undergraduate University (2 year - community college or similar)",
+  "Undergraduate University (3+ year)",
+  "Graduate University (Masters, Professional, Doctoral, etc)",
+  "Code School / Bootcamp",
+  "Other Vocational / Trade Program or Apprenticeship",
+  "Post Doctorate",
+  "Other",
+  "Prefer Not to Answer",
+] as const
+
+// Optional, on the logistics step.
+export const SLEEPING_PLANS = ["I plan to sleep at the venue", "I have accommodations elsewhere", "Maybe"] as const
+
+// Optional: whether they've been to a St. John's Hacks before.
+export const ATTENDED_BEFORE = ["Yes", "No"] as const
+
+// Optional: whether they have a team. If they do, the form asks for their
+// teammates' names, kept together in team_members, separated by commas.
+export const HAS_TEAM = ["Yes", "No"] as const
+/** The most people on a team, counting the applicant. */
+export const TEAM_SIZE = 4
 
 const CHOICES = {
+  country: COUNTRIES,
   level_of_study: LEVELS_OF_STUDY,
-  shirt_size: SHIRT_SIZES,
-  hackathons_attended: HACKATHONS_ATTENDED,
-  skill_level: SKILL_LEVELS,
-  team_status: TEAM_STATUS,
   heard_from: HEARD_FROM,
-  gender: GENDERS,
-  first_generation: FIRST_GENERATION,
+  underrepresented: UNDERREPRESENTED,
+  sexual_orientation: SEXUAL_ORIENTATIONS,
+  highest_education: HIGHEST_EDUCATION,
+  sleeping_plans: SLEEPING_PLANS,
+  attended_before: ATTENDED_BEFORE,
+  has_team: HAS_TEAM,
 } as const
 
 // Pick-all-that-apply questions, and their options.
@@ -71,111 +149,162 @@ const MULTI_CHOICES = {
   race_ethnicity: RACE_ETHNICITY,
 } as const
 
-export type RegistrationStatus = "draft" | "submitted" | "accepted" | "waitlisted" | "rejected"
+export type RegistrationStatus = "draft" | "submitted" | "accepted" | "waitlisted" | "rejected" | "withdrawn"
 
 /** The answers, as the form holds them (numbers as text, blanks as ""). */
 export type RegistrationValues = {
-  full_name: string
+  first_name: string
+  last_name: string
   phone: string
   age: string
+  country: string
   school: string
+  school_location: string
   level_of_study: string
   graduation_year: string
   major: string
-  hackathons_attended: string
-  skill_level: string
-  team_status: string
-  interests: string
   heard_from: string
   github_url: string
   linkedin_url: string
   portfolio_url: string
+  website_url: string
   share_resume_with_sponsors: boolean
-  shirt_size: string
   dietary_restrictions: string[]
   dietary_other: string
+  sleeping_plans: string
+  attended_before: string
+  has_team: string
+  team_members: string
+  proud_project: string
+  why_attend: string
+  anything_else: string
   gender: string
+  pronouns: string
   race_ethnicity: string[]
-  first_generation: string
-  agreed_code_of_conduct: boolean
+  race_other: string
+  underrepresented: string
+  sexual_orientation: string
+  highest_education: string
   agreed_media_release: boolean
+  // MLH's three checkboxes: the first two are required, the third optional.
+  mlh_code_of_conduct: boolean
+  mlh_share_info: boolean
+  mlh_emails: boolean
 }
 
 export type RegistrationField = keyof RegistrationValues | "resume"
 export type RegistrationErrors = Partial<Record<RegistrationField, string>>
 
 export const emptyRegistration: RegistrationValues = {
-  full_name: "",
+  first_name: "",
+  last_name: "",
   phone: "",
   age: "",
+  country: "",
   school: "",
+  school_location: "",
   level_of_study: "",
   graduation_year: "",
   major: "",
-  hackathons_attended: "",
-  skill_level: "",
-  team_status: "",
-  interests: "",
   heard_from: "",
   github_url: "",
   linkedin_url: "",
   portfolio_url: "",
+  website_url: "",
   share_resume_with_sponsors: false,
-  shirt_size: "",
   dietary_restrictions: [],
   dietary_other: "",
+  sleeping_plans: "",
+  attended_before: "",
+  has_team: "",
+  team_members: "",
+  proud_project: "",
+  why_attend: "",
+  anything_else: "",
   gender: "",
+  pronouns: "",
   race_ethnicity: [],
-  first_generation: "",
-  agreed_code_of_conduct: false,
+  race_other: "",
+  underrepresented: "",
+  sexual_orientation: "",
+  highest_education: "",
   agreed_media_release: false,
+  mlh_code_of_conduct: false,
+  mlh_share_info: false,
+  mlh_emails: false,
 }
 
 /** Needed to submit (not to save). Keep in step with submit_registration(). */
 export const REQUIRED: (keyof RegistrationValues)[] = [
-  "full_name",
+  "first_name",
+  "last_name",
   "phone",
   "age",
+  "country",
   "school",
+  "school_location",
   "level_of_study",
   "graduation_year",
-  "major",
-  "hackathons_attended",
-  "skill_level",
-  "team_status",
-  "interests",
-  "shirt_size",
-  "agreed_code_of_conduct",
+  "why_attend",
   "agreed_media_release",
+  "mlh_code_of_conduct",
+  "mlh_share_info",
 ]
 
 /** Longest answer allowed for each text question. */
 export const MAX_LENGTH: Partial<Record<keyof RegistrationValues, number>> = {
-  full_name: 100,
+  first_name: 50,
+  last_name: 50,
   phone: 30,
   school: 150,
+  school_location: 150,
   major: 100,
-  interests: 1000,
   github_url: 300,
   linkedin_url: 300,
   portfolio_url: 300,
+  website_url: 300,
   dietary_other: 200,
+  team_members: 300,
+  gender: 50,
+  pronouns: 50,
+  race_other: 100,
+  // The long answers are held to 150 words (WORD_LIMIT); this is a backstop.
+  proud_project: 1500,
+  why_attend: 1500,
+  anything_else: 1500,
 }
 
-/** Everyone must be at least this old on the first day of the event. */
-export const MIN_AGE = 18
+/** The long answers, and the most words each can have. */
+export const WORD_LIMIT = 150
+export const LONG_ANSWERS = ["why_attend", "proud_project", "anything_else"] as const
 
-export const RESUME_MAX_BYTES = 2 * 1024 * 1024
-export const GRADUATION_YEARS = Array.from({ length: 9 }, (_, i) => String(2024 + i))
+/** Words in an answer, as the form's counter shows them. */
+export function countWords(text: string) {
+  const trimmed = text.trim()
+  return trimmed ? trimmed.split(/\s+/).length : 0
+}
+
+export const RESUME_MAX_BYTES = 5 * 1024 * 1024
+/** The age dropdown's choices: 13 to 65. Any of them can apply. */
+export const AGES = Array.from({ length: 53 }, (_, i) => String(13 + i))
+/**
+ * The graduation year dropdown: 2025 to 2030, then "Beyond 2030". The
+ * database keeps years as numbers, so "Beyond 2030" is stored as 2031
+ * (lib/server/registration.ts swaps them on the way in and out).
+ */
+export const GRADUATION_BEYOND = "Beyond 2030"
+export const GRADUATION_BEYOND_YEAR = 2031
+export const GRADUATION_YEARS = [...Array.from({ length: 6 }, (_, i) => String(2025 + i)), GRADUATION_BEYOND]
 
 export type RegistrationFormState =
   | { status: "idle" }
   | { status: "saved"; message: string }
-  | { status: "error"; message: string; errors: RegistrationErrors }
+  // saved: the answers were saved, but something else went wrong (submitting).
+  | { status: "error"; message: string; errors: RegistrationErrors; saved?: boolean }
 
 export const initialRegistrationState: RegistrationFormState = { status: "idle" }
 
-const URL_FIELDS = ["github_url", "linkedin_url", "portfolio_url"] as const
+const URL_FIELDS = ["github_url", "linkedin_url", "website_url", "portfolio_url"] as const
 const PHONE = /^[+()\d\s.-]{7,30}$/
 
 /** The answers in a submitted form, trimmed. Links get https:// if it's missing. */
@@ -215,13 +344,14 @@ export function checkRegistration(values: RegistrationValues, { submitting }: { 
   for (const [key, list] of Object.entries(CHOICES) as [keyof typeof CHOICES, readonly string[]][]) {
     if (values[key] && !list.includes(values[key])) errors[key] = "Pick one of the options."
   }
-  if (values.age && !(/^\d{1,3}$/.test(values.age) && +values.age <= 100)) {
-    errors.age = "Enter your age as a number."
-  } else if (values.age && +values.age < MIN_AGE) {
-    errors.age = `You need to be ${MIN_AGE} or older on March 13, 2027 to attend.`
+  if (values.age && !AGES.includes(values.age)) {
+    errors.age = "Pick one of the options."
   }
   if (values.graduation_year && !GRADUATION_YEARS.includes(values.graduation_year)) {
     errors.graduation_year = "Pick one of the options."
+  }
+  for (const key of LONG_ANSWERS) {
+    if (countWords(values[key]) > WORD_LIMIT) errors[key] = `Keep this to ${WORD_LIMIT} words or fewer.`
   }
   if (values.phone && !PHONE.test(values.phone)) errors.phone = "Enter a phone number, like (718) 555-0123."
   for (const key of URL_FIELDS) {
@@ -234,6 +364,9 @@ export function checkRegistration(values: RegistrationValues, { submitting }: { 
   }
 
   if (submitting) {
+    if (values.has_team === "Yes" && !values.team_members) {
+      errors.team_members = "Add at least one teammate, or pick No."
+    }
     for (const key of REQUIRED) {
       if (errors[key]) continue
       const value = values[key]

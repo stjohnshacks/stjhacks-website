@@ -1,7 +1,8 @@
 import { SimpleHeader } from "@/components/site/simple-header"
 import { StormSkyline } from "@/components/site/storm-skyline"
 
-// The frame for the sign-in and account pages: the hero's 3D storm over the
+// The frame for the account pages (sign-in and sign-up have their own, in
+// (auth-split)): the hero's 3D storm over the
 // city, fixed behind the page (click the sky to call down a bolt), a slim
 // sticky bar with the name, and one card in the middle, at shadcn login-01's
 // width.
@@ -18,8 +19,8 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           long), with just the name; it links back home. */}
       <SimpleHeader sticky backLink={false} />
       <main className="relative flex flex-1 items-center justify-center px-4 py-10 md:p-10">
-        {/* login-01's width; a page marks a card data-wide for more room (the registration form). */}
-        <div className="w-full max-w-sm has-[[data-wide]]:max-w-2xl">{children}</div>
+        {/* login-01's width. */}
+        <div className="w-full max-w-sm">{children}</div>
       </main>
     </div>
   )

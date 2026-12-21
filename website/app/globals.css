@@ -106,9 +106,10 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.625rem;
-  /* The hacker dashboard's side panel: a shade deeper than the cards, with a
-     navy highlight on the current page and St. John's red for accents. */
-  --sidebar: #070e24;
+  /* The hacker dashboard's side panel: the page's own background (so it
+     matches the navbar and the main area), with a navy highlight on the
+     current page and St. John's red for accents. */
+  --sidebar: var(--background);
   --sidebar-foreground: #f3eee4;
   --sidebar-primary: #cf102d;
   --sidebar-primary-foreground: #f8f5ec;

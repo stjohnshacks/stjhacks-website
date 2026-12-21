@@ -1,28 +1,25 @@
-import { Suspense } from "react"
-
 import { AppSidebar } from "@/components/app-sidebar"
-import { DashboardHeader } from "@/components/dashboard-header"
-import { NavUser, NavUserSkeleton } from "@/components/nav-user"
+import { DashboardNavbar } from "@/components/site/dashboard-navbar"
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { getCurrentMember } from "@/lib/server/auth"
 
-// The hacker dashboard's frame, like an app: the side panel on the left
-// (pages, resources, the signed-in hacker at the bottom) and the page on the
-// right under a slim header. proxy.ts keeps anyone not signed in out.
+// The hacker dashboard's frame, like an app: a navbar across the top with
+// the name and Sign out (fixed, 4rem tall), then under it the side panel on
+// the left (pages and resources) and the page on the right. proxy.ts keeps
+// anyone not signed in out.
 export default function HackerLayout({ children }: LayoutProps<"/">) {
   return (
     <TooltipProvider>
-      <SidebarProvider>
+      {/* open: the side panel always stays open on larger screens (the
+          Ctrl/Cmd+B shortcut can't close it either). */}
+      <SidebarProvider open className="pt-16">
+        {/* Fixed to the top; inside the provider so its open/close button works. */}
+        <DashboardNavbar sidebar />
         <AppSidebar
-          footer={
-            <Suspense fallback={<NavUserSkeleton />}>
-              <SignedInHacker />
-            </Suspense>
-          }
+          // Starts below the navbar instead of at the top of the screen.
+          className="top-16! h-[calc(100svh-4rem)]"
         />
         <SidebarInset>
-          <DashboardHeader />
           <div className="flex flex-1 flex-col p-4 md:p-8">
             <div className="mx-auto w-full max-w-5xl">{children}</div>
           </div>
@@ -30,10 +27,4 @@ export default function HackerLayout({ children }: LayoutProps<"/">) {
       </SidebarProvider>
     </TooltipProvider>
   )
-}
-
-async function SignedInHacker() {
-  const member = await getCurrentMember()
-  if (!member) return null
-  return <NavUser {...member} />
 }

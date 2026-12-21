@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 
 import { LegalPage } from "@/components/site/legal-page"
-import { privacy } from "@/lib/content"
+import { privacy } from "@/lib/privacy-policy"
 
 export const metadata: Metadata = {
   title: "Privacy Policy | St. John's Hacks",
@@ -9,12 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 }
 
-// The privacy policy. The words live in lib/content.ts (privacy).
+// The privacy policy. The words live in lib/privacy-policy.ts.
 export default function PrivacyPage() {
-  return (
-    <LegalPage
-      {...privacy}
-      contactPrompt="Questions, or want to see, change or delete your information?"
-    />
-  )
+  return <LegalPage {...privacy} />
 }

@@ -6,17 +6,18 @@ import { contact, navLinks } from "@/lib/content"
 // The footer, on the site's navy under a thin top line: the name
 // over Johnny Thunderbird in binary; a column of the page's sections;
 // and the social links and email, each just its icon and name. A thin bar
-// along the bottom carries the copyright.
+// along the bottom carries the copyright and the policies: MLH's code of
+// conduct, which applies at MLH events, and our privacy policy.
 export async function Footer() {
   const year = await currentYear()
   return (
     <footer className="relative border-t border-white/15 bg-background">
-      <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-14 sm:px-8 md:grid-cols-[1.3fr_1fr_1fr] md:gap-10 md:py-20">
+      <div className="mx-auto grid w-full max-w-6xl gap-12 px-4 py-14 sm:px-8 sm:grid-cols-2 md:grid-cols-[1.3fr_1fr_1fr] md:gap-10 md:py-20">
         {/* The name, styled like the Explore and Connect headings, above
             Johnny Thunderbird in binary. The drawing fills this column's
             width: its digits are sized to it (cqw is 1% of the column; the
             drawing is about 43 characters' worth of em wide). */}
-        <div className="@container w-full">
+        <div className="@container w-full sm:col-span-2 md:col-span-1">
           <h2 className="mb-4 text-sm font-bold tracking-[0.2em] text-primary uppercase">St. John&rsquo;s Hacks</h2>
           <pre
             aria-hidden="true"
@@ -68,9 +69,15 @@ export async function Footer() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 text-sm text-white/60 sm:px-8">
           <p>&copy; {year} St. John&rsquo;s Hacks</p>
-          <div className="flex gap-6">
-            <a href="/code-of-conduct" className="rounded-sm outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-ring/60">
-              Code of Conduct
+          <div className="flex flex-wrap gap-x-6 gap-y-2">
+            <a
+              href="https://github.com/MLH/mlh-policies/blob/main/code-of-conduct.md"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-sm outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-ring/60"
+            >
+              MLH Code of Conduct
+              <span className="sr-only"> (opens in a new tab)</span>
             </a>
             <a href="/privacy" className="rounded-sm outline-none hover:text-white focus-visible:ring-3 focus-visible:ring-ring/60">
               Privacy Policy
@@ -146,7 +153,7 @@ function FooterLink({
       <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 transition-colors group-hover:bg-primary">
         {icon}
       </span>
-      <span className="font-semibold">{children}</span>
+      <span className="font-semibold transition-colors group-hover:text-primary">{children}</span>
       {external && <span className="sr-only">(opens in a new tab)</span>}
     </a>
   )

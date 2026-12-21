@@ -6,6 +6,9 @@ export const event = {
   venue: "Marillac Terrace, St. John's University Queens Campus",
   // The first day, for the countdown on the hacker dashboard (New York time).
   startDate: "2027-03-13",
+  // The moment it starts, for the Red Storm Watch countdown on the dashboard.
+  // Midnight New York time (EST, -05:00) until the real start time is set.
+  startsAt: "2027-03-13T00:00:00-05:00",
 }
 
 // The site's address, used for search engines (sitemap, robots, links in the
@@ -61,10 +64,10 @@ export const registration = {
   open: true,
   heading: "Register for St. John's Hacks",
   intro:
-    "Tell us a bit about yourself. Your answers save as you go with Save for later, so you can come back and finish anytime. Questions marked * are required.",
+    "Tell us a bit about yourself. Your answers save as you go with Save draft, so you can come back and finish anytime. Questions marked * are required.",
   // Above the optional demographic questions on the form.
   demographicsNote:
-    "These questions are optional. We ask only to get a sense of who our hackers are, so we can make St. John's Hacks welcoming to everyone. Your answers aren't used to decide who gets in, and we only ever look at them as totals.",
+    "Everything in this part is optional and is never used in admission decisions. Major League Hacking asks so it can see who hackathons reach, and who they are still missing.",
   closedHeading: "You're all set",
   closedBody:
     "Registration isn't open yet. Your account is ready, and we'll email you as soon as the application opens so you can grab your spot.",
@@ -95,6 +98,11 @@ export const registration = {
       label: "Not accepted",
       heading: "Thanks for applying",
       body: "We weren't able to offer you a spot this time. We hope to see you at a future St. John's Hacks.",
+    },
+    withdrawn: {
+      label: "Withdrawn",
+      heading: "You withdrew your application",
+      body: "Thanks for letting us know. Changed your mind? Email us and we'll see what we can do.",
     },
   },
 }
@@ -255,7 +263,7 @@ const people = {
 
 // The co-founders always lead every year's team, in this order, whatever
 // order the year lists them in. Everyone else follows in the order listed.
-const cofounders: (keyof typeof people)[] = ["tomas", "lauren", "jennifer"]
+const cofounders: (keyof typeof people)[] = ["tomas", "lauren", "jennifer", "sebastian"]
 
 /** One year's team, as [person, role that year] pairs. */
 function roster(entries: [keyof typeof people, string][]): TeamMember[] {
@@ -273,14 +281,14 @@ export const team = {
   intro: "The students putting St. John's Hacks together.",
   seasons: [
     {
-      // Sebastian starts the row after the co-founders, and Gali and Joshua
-      // end the bottom row.
+      // Sebastian is the fourth co-founder, and Gali and Joshua end the
+      // bottom row.
       season: "2027",
       members: roster([
         ["tomas", "Co-founder"],
         ["lauren", "Co-founder"],
         ["jennifer", "Co-founder"],
-        ["sebastian", "Organizer"],
+        ["sebastian", "Co-founder"],
         ["brian", "Organizer"],
         ["gianni", "Organizer"],
         ["umair", "Organizer"],
@@ -362,182 +370,173 @@ export const contact = {
   ] as { label: "Instagram" | "LinkedIn" | "Discord"; handle: string; href: string }[],
 }
 
-// The privacy policy at /privacy. It describes what the site really does
-// today: keep it in step when that changes (registration questions, résumés
-// for sponsors, analytics, a new email or hosting service), and move
-// `updated` forward. Have a faculty advisor or the university look it over.
-// PLACEHOLDER: the retention period ("12 months after the event") is a
-// suggested default; confirm it's what the team wants to commit to. Also
-// confirm what St. John's University needs (e.g. a guest list for campus
-// access) and keep the "Who we share it with" list accurate.
-export const privacy = {
-  heading: "Privacy Policy",
-  updated: "November 17, 2026",
-  intro: [
-    "St. John's Hacks is a free, student-run hackathon at St. John's University in Queens, New York. This policy explains what information this website collects, how we use it, and the choices you have.",
-    "The short version: we collect only what we need to run the event and keep you updated. We don't sell your information, show ads, or track you around the web.",
-  ],
-  sections: [
-    {
-      heading: "What we collect",
-      paragraphs: ["We collect information you give us, and a small amount that's created automatically when you use the site."],
-      list: [
-        "Waitlist: your name and email address, when you joined, and whether we've sent your confirmation email.",
-        "Account (email and password): your name, email address and password. Your password is stored only in scrambled (hashed) form by our sign-in provider; we can never see it.",
-        "Account (Google or GitHub): if you sign in with Google or GitHub, they share your name, email address, profile picture and an account ID with us. We never see your Google or GitHub password, and we can't access anything else in those accounts.",
-        "Registration: your answers on the application, including your phone number, age, school, year and major, your coding experience and interests, how you heard about us, t-shirt size, dietary needs, any links you add (like GitHub or LinkedIn), and your résumé if you upload one.",
-        "Optional demographics: if you choose to answer, your gender, race or ethnicity, and whether you're the first in your family to go to college. Every one of these questions is optional and has a \"Prefer not to say\" answer.",
-        "Automatically: the cookies that keep you signed in (see below), and the basic technical details our service providers log to run and protect the site, such as your IP address, browser type and the pages you request.",
-      ],
-    },
-    {
-      heading: "How we use it",
-      list: [
-        "To run the waitlist and send you emails about St. John's Hacks, like your confirmation, when registration opens, and event updates.",
-        "To let you create an account and sign in.",
-        "To review your application and let you know our decision.",
-        "To plan the event: food for your dietary needs, t-shirts, and space for everyone.",
-        "To understand who our hackers are, using demographic answers only as totals (for example, how many first-generation students applied). They're never used to decide who gets in, and we never share them in a way that identifies you.",
-        "To keep the site secure and working, and to prevent spam and abuse.",
-      ],
-      after: [
-        "We don't sell your information or use it for advertising. We share your résumé with sponsors only if you say yes on the application (see below).",
-      ],
-    },
-    {
-      heading: "Cookies",
-      paragraphs: [
-        "We only use the cookies needed to keep you signed in to your account. We don't use analytics, advertising or tracking cookies. If you block cookies, the site still works, but you won't be able to sign in.",
-      ],
-    },
-    {
-      heading: "Who we share it with",
-      paragraphs: ["We share information only with the services that help us run the site, and only so they can do that job for us:"],
-      list: [
-        "Supabase, which stores the waitlist, accounts, applications and résumés, and handles sign-in.",
-        "Resend, which sends our emails.",
-        "Google or GitHub, if you choose to sign in with them.",
-        "The company that hosts this website.",
-      ],
-      after: [
-        "Sponsors: only if you check the box on your application, we share your résumé, name, email, school, and the links you added with our sponsors so they can contact you about jobs and internships. You can change your mind anytime before the event by emailing us.",
-        "Caterers get totals for each dietary need, never names.",
-        "We may also share information if the law requires it, or if we need to in order to protect the safety of participants or others.",
-      ],
-    },
-    {
-      heading: "How long we keep it",
-      paragraphs: [
-        "We keep waitlist, account and application information, including résumés, until you ask us to delete it, or until 12 months after the event, whichever comes first. Our service providers may keep their technical logs for a short time on their own schedules.",
-      ],
-    },
-    {
-      heading: "Your choices",
-      list: [
-        "Stop getting emails: reply to any of our emails, or email us, and we'll take you off the list.",
-        "See, correct or delete your information: email us from the address you signed up with, and we'll take care of it within 30 days.",
-      ],
-    },
-    {
-      heading: "Keeping it safe",
-      paragraphs: [
-        "We use reasonable measures to protect your information: the site uses encrypted connections, passwords are stored only in scrambled form, résumés are kept in private storage, and only the organizers who need it can see the waitlist, accounts and applications. No system is perfectly secure, so we can't promise that nothing will ever go wrong, but we'll tell you if something does that affects you.",
-      ],
-    },
-    {
-      heading: "Age",
-      paragraphs: [
-        "St. John's Hacks is for college students who are 18 or older on the first day of the event. The site isn't meant for anyone younger, and we don't knowingly collect their information. If you think someone under 18 has given us information, email us and we'll delete it.",
-      ],
-    },
-    {
-      heading: "Changes to this policy",
-      paragraphs: [
-        "We'll update this page when what we collect changes, for example when registration opens, and change the date at the top. If a change is significant, we'll email the people it affects.",
-      ],
-    },
-  ] as LegalSection[],
+export type Sponsor = {
+  name: string
+  /** In website/public/sponsors/. Without one, the card shows the name. */
+  logo: string | null
+  href: string | null
+  /** The card's color, matching the logo's own background. */
+  background: string
+  /** "cover" fills the card (cropping empty margins); "contain" shows the whole image. */
+  fit: "cover" | "contain"
+  /** Enlarges a logo that sits small in the middle of a big image. */
+  zoom: number
+  /** Every year they sponsored. */
+  years: number[]
+  /** A few sentences about them, for the sponsors page. */
+  about: string | null
+  /**
+   * The card's size on the sponsors page: large (full row, a big logo), wide
+   * (full row, a medium logo), small (a quarter of the row, logo and name
+   * only), or normal (half the row) without it.
+   */
+  size?: "large" | "wide" | "small"
 }
 
-/** One section of a policy page: paragraphs, then a list, then more paragraphs. */
-export type LegalSection = { heading: string; paragraphs?: string[]; list?: string[]; after?: string[] }
-
-// The code of conduct at /code-of-conduct, which hackers agree to when they
-// register. A draft: have the organizing team and your faculty advisor review
-// it, and check it against St. John's University's own student and event
-// policies.
-// PLACEHOLDER: add how to reach an organizer during the event (e.g. a phone
-// number or a Discord channel), and Public Safety's number if you want it here.
-export const codeOfConduct = {
-  heading: "Code of Conduct",
-  updated: "November 17, 2026",
-  intro: [
-    "St. John's Hacks is for everyone. We want every hacker, mentor, judge, sponsor, volunteer and organizer to feel welcome and safe, whatever their background, experience, or identity.",
-    "Everyone at St. John's Hacks agrees to this code of conduct. It applies at the event, in our online spaces (like our Discord), and at anything connected to the event, such as sponsor sessions and workshops.",
-  ],
-  sections: [
-    {
-      heading: "Be excellent to each other",
-      list: [
-        "Be respectful and kind, especially to beginners. Everyone was new once.",
-        "Include people. Help others find a team, and don't leave anyone out.",
-        "Respect people's boundaries, privacy and personal space. Ask before taking photos of someone up close.",
-        "Look out for each other. If someone seems to need help, check in or tell an organizer.",
-      ],
-    },
-    {
-      heading: "What's not okay",
-      paragraphs: ["Harassment of any kind isn't tolerated. That includes, but isn't limited to:"],
-      list: [
-        "Offensive comments about anyone's gender, gender identity or expression, sexual orientation, disability, appearance, body, race, ethnicity, religion, nationality, age, or experience level.",
-        "Sexual images, language or behavior in public spaces, talks or projects.",
-        "Unwelcome physical contact or sexual attention.",
-        "Intimidation, threats, stalking, or following someone.",
-        "Photographing or recording someone who has asked you not to.",
-        "Repeatedly disrupting talks, workshops or other people's work.",
-        "Encouraging any of the above.",
-      ],
-    },
-    {
-      heading: "Your project",
-      list: [
-        "Build something new during the event. You can use open-source code, libraries and APIs, but say so.",
-        "Projects can't be hateful, harassing, or made to cause harm.",
-        "Follow the law, and the rules of any API or service you use.",
-      ],
-    },
-    {
-      heading: "On campus",
-      paragraphs: [
-        "St. John's Hacks takes place at St. John's University, so the university's rules apply too. Respect the venue and its staff, keep the space clean, and follow organizers' instructions. No alcohol, drugs, or weapons.",
-      ],
-    },
-    {
-      heading: "If something happens",
-      paragraphs: [
-        "If you're being harassed, see someone else being harassed, or have any other concern, tell an organizer right away, or email us. We'll listen, take it seriously, and keep it as private as we can.",
-        "In an emergency, call 911 first.",
-      ],
-    },
-    {
-      heading: "What happens next",
-      paragraphs: [
-        "If someone breaks this code of conduct, organizers can take whatever action they think is right. That can include a warning, asking them to leave the event, disqualifying their project, banning them from future events, and contacting the university or the police.",
-        "We expect anyone asked to stop a behavior to stop right away.",
-      ],
-    },
-  ] as LegalSection[],
-}
-
+// The sponsors on the home page and the /sponsors page. Everyone who has
+// ever sponsored goes in `list` once, with every year they sponsored in
+// `years`: the ones with `year` are this year's sponsors (on the home page
+// and at the top of /sponsors), and everyone with an earlier year is listed
+// under past sponsors on /sponsors.
 export const sponsors = {
+  year: 2027,
   heading: "Sponsors",
-  body: "Sponsors help pay for food, prizes, and swag, and they get to meet students who love to build. We'd like to talk if your company wants to get involved.",
-  // The scrolling row of sponsor logos, each linking to the sponsor's site.
-  // Logos live in website/public/sponsors/. Each card takes the logo's own
-  // background color; `fit` is "cover" to fill the card (cropping empty
-  // margins) or "contain" to show the whole image, and `zoom` enlarges a
-  // logo that sits small in the middle of a big image.
-  logos: [
+  // On the home page while no sponsors for this year are in yet.
+  comingSoon: "This year's sponsors are coming soon.",
+  viewAllLabel: "View all sponsors",
+  viewAllHref: "/sponsors",
+  contactLabel: "Email us about sponsoring",
+  // The same address as the footer's, with the subject filled in.
+  contactHref: `mailto:${contact.email}?subject=Sponsoring%20St.%20John%27s%20Hacks`,
+  // The /sponsors page.
+  page: {
+    heading: "Our Sponsors",
+    intro: "St. John's Hacks is made possible by our amazing sponsors.",
+    pastHeading: "Past sponsors",
+    callToAction: {
+      heading: "Become a sponsor",
+      body: "Put your name in front of hundreds of student builders in New York City. Sponsor a prize, run a workshop, send mentors, or recruit for jobs and internships. We'd like to talk.",
+    },
+  },
+  list: [
+    {
+      name: "Adobe",
+      size: "large",
+      logo: "/sponsors/Adobe_Corporate_wordmark.svg.webp",
+      href: "https://www.adobe.com",
+      background: "#ffffff",
+      fit: "contain",
+      // Shrunk so the tightly cropped wordmark has room around it.
+      zoom: 0.72,
+      years: [2027],
+      // PLACEHOLDER
+      about: "Adobe makes the software people use to design, edit photos and video, and work with documents, including Photoshop, Illustrator, Premiere Pro, and Acrobat.",
+    },
+    {
+      name: "DTCC",
+      size: "large",
+      logo: "/sponsors/dtcc-wordmark-huntergreen.png",
+      href: "https://www.dtcc.com",
+      background: "#ffffff",
+      fit: "contain",
+      // Shrunk so the tightly cropped wordmark has room around it.
+      zoom: 0.62,
+      years: [2027],
+      // PLACEHOLDER
+      about: "The Depository Trust & Clearing Corporation (DTCC) runs the systems that clear and settle trades across the world's financial markets.",
+    },
+    {
+      // A long card across the full row.
+      name: "CBL",
+      size: "wide",
+      logo: "/sponsors/CBL-logo.png",
+      href: "https://hluce.org/",
+      background: "#ffffff",
+      fit: "contain",
+      zoom: 1,
+      years: [2027],
+      // PLACEHOLDER: a sentence or two about them.
+      about: null,
+    },
+    {
+      // Normal size: half the row, the width of two small cards.
+      name: "Wagmi Connect",
+      logo: "/sponsors/wagmi-logo.jpg",
+      href: "https://wagmiconnect.com/",
+      // The logo is a square with its own gradient: shown whole, centered,
+      // on a white tile.
+      background: "#ffffff",
+      fit: "contain",
+      // Shrunk so there's white space above and below the square, too.
+      zoom: 0.75,
+      years: [2027],
+      // PLACEHOLDER: a sentence or two about them.
+      about: null,
+    },
+    {
+      // Normal size, like Wagmi Connect: the two share a row.
+      name: "Superhuman",
+      logo: "/sponsors/superhuman-logo.png",
+      href: "https://superhuman.com",
+      background: "#ffffff",
+      fit: "contain",
+      zoom: 1,
+      years: [2027],
+      // PLACEHOLDER: a sentence or two about them.
+      about: null,
+    },
+    {
+      name: "Canva",
+      size: "small",
+      logo: "/sponsors/canva-logo.jpg",
+      href: "https://www.canva.com",
+      background: "#ffffff",
+      fit: "contain",
+      zoom: 1,
+      years: [2027],
+      // Small cards don't show a description.
+      about: null,
+    },
+    {
+      name: "Base44",
+      size: "small",
+      logo: "/sponsors/Base44-Logo.jpg",
+      href: "https://base44.com",
+      background: "#ffffff",
+      fit: "cover",
+      // Shrunk so the logo, which runs nearly edge to edge, has room around it.
+      zoom: 0.85,
+      years: [2027],
+      about: null,
+    },
+    {
+      name: "St. John's Collins College of Professional Studies",
+      size: "small",
+      logo: "/sponsors/st-johns-ccps.jpg",
+      href: "https://www.stjohns.edu/academics/schools/college-professional-studies",
+      background: "#061b2e",
+      fit: "contain",
+      zoom: 1,
+      // PLACEHOLDER: add any earlier years they sponsored.
+      years: [2027],
+      // PLACEHOLDER
+      about: "The Collins College of Professional Studies is the St. John's college for computer science, cyber security, data science, and other career-focused programs.",
+    },
+    {
+      name: "Monster",
+      size: "small",
+      logo: "/sponsors/monster-logo.webp",
+      href: "https://www.monsterenergy.com",
+      background: "#ffffff",
+      fit: "contain",
+      // Shrunk so the logo, which runs edge to edge, has room around it.
+      zoom: 0.75,
+      years: [2027],
+      // Small cards don't show a description.
+      about: null,
+    },
+    // PLACEHOLDER: the years these three sponsored. Until then they're listed
+    // under past sponsors without a year.
     {
       name: "Maspeth Federal Savings",
       logo: "/sponsors/maspeth-federal-savings.png",
@@ -545,14 +544,8 @@ export const sponsors = {
       background: "#ffffff",
       fit: "cover",
       zoom: 1,
-    },
-    {
-      name: "St. John's Collins College of Professional Studies",
-      logo: "/sponsors/st-johns-ccps.jpg",
-      href: "https://www.stjohns.edu/academics/schools/college-professional-studies",
-      background: "#061b2e",
-      fit: "contain",
-      zoom: 1,
+      years: [],
+      about: null,
     },
     {
       name: "Headstarter",
@@ -561,6 +554,8 @@ export const sponsors = {
       background: "#070b13",
       fit: "cover",
       zoom: 1.8,
+      years: [],
+      about: null,
     },
     {
       name: "TOLTIQ",
@@ -569,26 +564,26 @@ export const sponsors = {
       background: "#000204",
       fit: "cover",
       zoom: 1.3,
+      years: [],
+      about: null,
     },
-  ] as {
-    name: string
-    logo: string | null
-    href: string | null
-    background: string
-    fit: "cover" | "contain"
-    zoom: number
-  }[],
-  contactLabel: "Email us about sponsoring",
-  // The same address as the footer's, with the subject filled in.
-  contactHref: `mailto:${contact.email}?subject=Sponsoring%20St.%20John%27s%20Hacks`,
+  ] as Sponsor[],
 }
+
+/** This year's sponsors, in the order they're listed. */
+export const currentSponsors = sponsors.list.filter((s) => s.years.includes(sponsors.year))
+
+/** Everyone who sponsored an earlier year (or whose years aren't filled in yet). */
+export const pastSponsors = sponsors.list.filter(
+  (s) => s.years.length === 0 || s.years.some((year) => year < sponsors.year),
+)
 
 // PLACEHOLDER
 export const faqs = [
   {
     question: "Who can attend?",
     answer:
-      "Any college student who's 18 or older by March 13, 2027 can attend, whatever their school, major, or experience.",
+      "Any college student can attend, whatever their age, school, major, or experience.",
   },
   {
     question: "Do I need to know how to code?",

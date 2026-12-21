@@ -2,8 +2,13 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
-import { DashboardSkeleton, EventCard, Greeting, StatusCard } from "@/components/hacker-dashboard"
-import { registration } from "@/lib/content"
+import {
+  ApplicationSpotlight,
+  DashboardSkeleton,
+  ProgressCard,
+} from "@/components/hacker-dashboard"
+import { StormWatch } from "@/components/storm-watch"
+import { getAdmin } from "@/lib/server/admin-applications"
 import { getCurrentMember } from "@/lib/server/auth"
 import { getMyRegistration } from "@/lib/server/registration"
 
@@ -13,8 +18,8 @@ export const metadata: Metadata = {
 }
 
 // The dashboard's front page: where their application stands, and the event.
-// Someone who hasn't started an application yet goes straight to the form
-// while registration is open.
+// Someone who hasn't started an application yet sees a button to begin one
+// (or, if they're an admin, goes to /admin).
 export default function OverviewPage() {
   return (
     <Suspense fallback={<DashboardSkeleton />}>
@@ -26,15 +31,15 @@ export default function OverviewPage() {
 async function Overview() {
   const [member, mine] = await Promise.all([getCurrentMember(), getMyRegistration()])
   if (!member) redirect("/sign-in")
-  if (!mine && registration.open) redirect("/register")
+  // Organizers (admins) without an application go to the admin dashboard.
+  if (!mine && (await getAdmin())) redirect("/admin")
 
   return (
     <div className="flex flex-col gap-6">
-      <Greeting member={member} />
-      <div className="grid items-start gap-6 lg:grid-cols-[1.5fr_1fr]">
-        <StatusCard mine={mine} />
-        <EventCard />
-      </div>
+      {/* Red Storm Watch: the countdown to the event, across the top. */}
+      <StormWatch />
+      <ApplicationSpotlight mine={mine} />
+      <ProgressCard mine={mine} />
     </div>
   )
 }

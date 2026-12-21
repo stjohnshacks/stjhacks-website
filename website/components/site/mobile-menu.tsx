@@ -3,7 +3,7 @@
 import { MenuIcon } from "lucide-react"
 import { useState } from "react"
 
-import { RegisterButton, SignInButton } from "@/components/site/auth-buttons"
+import { RegisterButton } from "@/components/site/auth-buttons"
 import { Button } from "@/components/ui/button"
 import {
   Sheet,
@@ -43,7 +43,7 @@ export function MobileMenu() {
               nativeButton={false}
               render={
                 <a
-                  href={link.href}
+                  href={`/${link.href}`}
                   className="rounded-md py-3 text-lg font-semibold text-foreground outline-none hover:text-signal focus-visible:ring-3 focus-visible:ring-ring/50"
                 />
               }
@@ -53,9 +53,8 @@ export function MobileMenu() {
           ))}
         </nav>
         <SheetFooter>
-          {/* The menu closes when Register sends someone on to the waitlist. */}
+          {/* The menu closes when Apply now sends someone on to registration. */}
           <RegisterButton className="w-full" onNavigate={() => setOpen(false)} />
-          <SignInButton className="w-full" />
         </SheetFooter>
       </SheetContent>
     </Sheet>

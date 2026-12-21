@@ -3,7 +3,7 @@
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { AFTER_SIGN_IN, isProvider, MIN_PASSWORD_LENGTH, type AuthFormState } from "@/lib/auth"
+import { AFTER_SIGN_IN, MIN_PASSWORD_LENGTH, type AuthFormState } from "@/lib/auth"
 import { siteUrl } from "@/lib/content"
 import { createAuthClient } from "@/lib/server/auth"
 import { normalizeEmail, normalizeName } from "@/lib/waitlist"
@@ -20,23 +20,6 @@ async function origin() {
 const text = (formData: FormData, key: string) => {
   const value = formData.get(key)
   return typeof value === "string" ? value : ""
-}
-
-/** Starts sign-in with Google or GitHub: they send the browser back to /auth/callback. */
-export async function signInWith(provider: string) {
-  if (!isProvider(provider)) redirect("/sign-in?error=provider")
-
-  const supabase = await createAuthClient()
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: { redirectTo: `${await origin()}/auth/callback` },
-  })
-
-  if (error || !data.url) {
-    console.error("Sign in: couldn't start", provider, error?.message)
-    redirect("/sign-in?error=start")
-  }
-  redirect(data.url)
 }
 
 export async function signInWithEmail(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -62,12 +45,18 @@ export async function signInWithEmail(_previous: AuthFormState, formData: FormDa
 }
 
 export async function signUp(_previous: AuthFormState, formData: FormData): Promise<AuthFormState> {
-  const entered = { name: text(formData, "name"), email: text(formData, "email") }
-  const name = normalizeName(formData.get("name"))
+  const entered = {
+    firstName: text(formData, "first-name"),
+    lastName: text(formData, "last-name"),
+    email: text(formData, "email"),
+  }
+  const firstName = normalizeName(formData.get("first-name"))
+  const lastName = normalizeName(formData.get("last-name"))
   const email = normalizeEmail(formData.get("email"))
   const password = text(formData, "password")
 
-  if (!name) return { status: "error", message: "Enter your name.", ...entered }
+  if (!firstName) return { status: "error", message: "Enter your first name.", ...entered }
+  if (!lastName) return { status: "error", message: "Enter your last name.", ...entered }
   if (!email) return { status: "error", message: "Enter a valid email address.", ...entered }
   if (password.length < MIN_PASSWORD_LENGTH) {
     return { status: "error", message: `Use at least ${MIN_PASSWORD_LENGTH} characters for your password.`, ...entered }
@@ -80,7 +69,11 @@ export async function signUp(_previous: AuthFormState, formData: FormData): Prom
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo: `${await origin()}/auth/callback`, data: { full_name: name } },
+    // Saved on the account: the first and last name fill in the application.
+    options: {
+      emailRedirectTo: `${await origin()}/auth/callback`,
+      data: { full_name: `${firstName} ${lastName}`, first_name: firstName, last_name: lastName },
+    },
   })
   if (error) {
     const message =

@@ -15,6 +15,7 @@ const SIGNED_OUT_PAGES: Record<string, string> = {
 const SIGNED_IN_PAGES: Record<string, string> = {
   "/register": "/sign-up",
   "/dashboard": "/sign-in",
+  "/admin": "/sign-in",
   "/reset-password": "/sign-in?error=link",
 }
 
@@ -49,8 +50,9 @@ export async function proxy(request: NextRequest) {
     for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie)
     return redirect
   }
-  // The dashboard's pages (/dashboard/application...) count as /dashboard.
-  const page = pathname.startsWith("/dashboard/") ? "/dashboard" : pathname
+  // The dashboard's pages (/dashboard/application...) count as /dashboard,
+  // and the admin pages as /admin.
+  const page = pathname.startsWith("/dashboard/") ? "/dashboard" : pathname.startsWith("/admin/") ? "/admin" : pathname
   if (!signedIn && page in SIGNED_IN_PAGES) return goTo(SIGNED_IN_PAGES[page])
   if (signedIn && pathname in SIGNED_OUT_PAGES) return goTo(SIGNED_OUT_PAGES[pathname])
 
@@ -61,5 +63,5 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   // Keep in step with the two lists above.
-  matcher: ["/sign-in", "/sign-up", "/forgot-password", "/register", "/dashboard", "/dashboard/:path*", "/reset-password"],
+  matcher: ["/sign-in", "/sign-up", "/forgot-password", "/register", "/dashboard", "/dashboard/:path*", "/admin", "/admin/:path*", "/reset-password"],
 }

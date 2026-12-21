@@ -1,7 +1,7 @@
 import Image from "next/image"
 
+import { RegisterButton } from "@/components/site/auth-buttons"
 import { StormSkyline } from "@/components/site/storm-skyline"
-import { WaitlistForm } from "@/components/site/waitlist-form"
 import { mascot } from "@/lib/content"
 
 export function Hero() {
@@ -39,11 +39,19 @@ export function Hero() {
           Hacks
         </h1>
         {/* Sized and capped so it sets as two balanced lines on larger screens. */}
-        <p className="mt-4 max-w-3xl text-base leading-snug font-bold text-balance text-white uppercase sm:mt-6 sm:text-[20px]">
+        <p className="mt-2 max-w-4xl text-lg leading-snug font-bold text-balance text-white uppercase sm:mt-3 sm:text-2xl">
           A Red Storm is brewing over NYC. Join us for an electrifying
           36-hour hackathon on March 13–14 at St. John&rsquo;s University.
         </p>
-        <WaitlistForm className="mt-3 max-w-xl sm:mt-4" />
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 pb-4 sm:mt-3 sm:pb-6">
+          <p className="text-lg font-bold tracking-wide text-white uppercase sm:text-2xl">
+            Applications now open !
+          </p>
+          {/* A red glow around the button (the site's red, #cf102d) that grows on
+              hover. The red fills the button's border too (bg-clip-border) and
+              stays solid on hover, so no dark ring shows between it and the glow. */}
+          <RegisterButton className="h-11 rounded-md bg-clip-border px-10 text-base font-bold tracking-wide uppercase shadow-[0_0_20px_4px_rgba(207,16,45,0.55)] duration-300 hover:bg-primary hover:shadow-[0_0_32px_8px_rgba(207,16,45,0.8)]" />
+        </div>
       </div>
     </section>
   )

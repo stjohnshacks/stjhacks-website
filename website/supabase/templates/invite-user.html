@@ -1,0 +1,60 @@
+<!--
+  Supabase email template: "Invite user".
+  Paste this whole file into Supabase > Authentication > Emails > Templates >
+  Invite user > Message body, with the subject:
+    You're invited to St. John's Hacks
+
+  Sent when someone is invited from Supabase (Authentication > Users > Invite
+  user), for example an organizer who'll be made an admin. Styled like the
+  site: the dark navy background with the boxes' blue outline, the title in
+  red, the text in white. The link goes straight to the site's /auth/callback
+  with a one-time token (type=invite), which signs them in and opens
+  /reset-password so they can choose a password. It works in any browser or
+  device. Uses {{ .SiteURL }} (set in Authentication > URL Configuration) and
+  {{ .TokenHash }}.
+-->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="dark">
+    <meta name="supported-color-schemes" content="dark">
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>You're invited to St. John's Hacks</title>
+  </head>
+  <body bgcolor="#050a1a" style="margin:0;padding:0;background-color:#050a1a;background-image:linear-gradient(#050a1a,#050a1a);">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">You've been invited to St. John's Hacks. Accept to choose a password and set up your account.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#050a1a" style="background-color:#050a1a;background-image:linear-gradient(#050a1a,#050a1a);">
+      <tr>
+        <td align="center" bgcolor="#050a1a" style="padding:32px 12px;background-color:#050a1a;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
+            <tr>
+              <td bgcolor="#050a1a" style="background-color:#050a1a;background-image:linear-gradient(#050a1a,#050a1a);padding:36px 28px 32px;border:1px solid #2a3a6b;border-radius:12px;">
+                <p style="margin:0;font-family:Anton, Impact, 'Arial Narrow Bold', 'Arial Black', sans-serif;font-size:40px;line-height:1;letter-spacing:-0.5px;color:#cf102d;text-transform:uppercase;white-space:nowrap;">St. John&rsquo;s Hacks</p>
+
+                <p style="margin:32px 0 0;font-family:Anton, Impact, 'Arial Narrow Bold', 'Arial Black', sans-serif;font-size:38px;line-height:1.05;color:#cf102d;text-transform:uppercase;">You&rsquo;ve been invited</p>
+                <p style="margin:12px 0 0;font-family:'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;font-size:16px;line-height:1.6;color:#ffffff;">You&rsquo;ve been invited to create a St. John&rsquo;s Hacks account. Accept the invitation and choose a password to get started. The link works once and expires soon.</p>
+
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:28px;">
+                  <tr>
+                    <td bgcolor="#cf102d" style="background-color:#cf102d;background-image:linear-gradient(#cf102d,#cf102d);border-radius:6px;">
+                      <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite" style="display:inline-block;padding:13px 26px;font-family:'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">Accept invitation &rarr;</a>
+                    </td>
+                  </tr>
+                </table>
+
+                <p style="margin:32px 0 0;font-family:'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;font-size:16px;line-height:1.6;color:#ffffff;">See you there,<br><strong style="color:#ffffff;">The St. John&rsquo;s Hacks team</strong></p>
+              </td>
+            </tr>
+            <tr>
+              <td bgcolor="#050a1a" style="background-color:#050a1a;padding:20px 4px 0;font-family:'Space Grotesk', 'Helvetica Neue', Arial, sans-serif;font-size:12px;line-height:1.6;color:#8d8a86;">
+                You got this because someone invited this email to St. John&rsquo;s Hacks. Not expecting it? You can ignore this email; no account is set up until you accept.<br><br>Questions? <a href="mailto:stjohnshacks@gmail.com" style="color:#cf102d;font-weight:600;">stjohnshacks@gmail.com</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

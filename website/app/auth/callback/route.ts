@@ -4,13 +4,12 @@ import { NextResponse, type NextRequest } from "next/server"
 import { AFTER_SIGN_IN } from "@/lib/auth"
 import { createAuthClient } from "@/lib/server/auth"
 
-// Where people land from Google or GitHub, and from the links in our emails
-// (confirm your email, reset your password). Either way the link carries a
-// one-time code, traded here for a session saved in cookies.
+// Where people land from the links in our emails (confirm your email, reset
+// your password). The link carries a one-time code, traded here for a
+// session saved in cookies.
 //
 // Two kinds of code arrive:
-// - `code`: Google, GitHub, and email links opened in the same browser that
-//   asked for them.
+// - `code`: email links opened in the same browser that asked for them.
 // - `token_hash` and `type`: email links from Supabase email templates that
 //   point here directly; these work in any browser.
 
@@ -24,7 +23,9 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null
   const askedFor = searchParams.get("next")
   let next = NEXT_PAGES.includes(askedFor ?? "") ? askedFor! : AFTER_SIGN_IN
-  if (type === "recovery") next = "/reset-password"
+  // A password reset, or an invite (invited people have no password yet):
+  // straight to choosing one.
+  if (type === "recovery" || type === "invite") next = "/reset-password"
 
   if (code || (tokenHash && type)) {
     const supabase = await createAuthClient()
@@ -37,7 +38,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/sign-in?error=link", request.url))
   }
 
-  // No code means they cancelled, or the provider sent back an error.
-  const reason = searchParams.get("error") === "access_denied" ? "cancelled" : "callback"
-  return NextResponse.redirect(new URL(`/sign-in?error=${reason}`, request.url))
+  // No code: a broken or tampered link.
+  return NextResponse.redirect(new URL("/sign-in?error=callback", request.url))
 }

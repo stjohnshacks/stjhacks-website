@@ -3,10 +3,11 @@ import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Suspense } from "react"
 
-import { ApplicationCard } from "@/components/hacker-dashboard"
+import { ApplicationSummary } from "@/components/application-summary"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { registration } from "@/lib/content"
+import { getCurrentMember } from "@/lib/server/auth"
 import { getMyRegistration } from "@/lib/server/registration"
 
 export const metadata: Metadata = {
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 export default function ApplicationPage() {
   return (
     <div className="flex flex-col gap-6">
-      <PageTitle>Application</PageTitle>
+      <PageTitle>Your application</PageTitle>
       <Suspense fallback={<div className="h-96 animate-pulse rounded-xl bg-card" />}>
         <Application />
       </Suspense>
@@ -27,8 +28,28 @@ export default function ApplicationPage() {
 }
 
 async function Application() {
-  const mine = await getMyRegistration()
-  if (mine) return <ApplicationCard mine={mine} />
+  const [member, mine] = await Promise.all([getCurrentMember(), getMyRegistration()])
+  if (!member) redirect("/sign-in")
+  if (mine) {
+    // A draft can still be changed (Edit goes back to the form); once
+    // submitted, it's read-only.
+    const canEdit = mine.status === "draft" && registration.open
+    return (
+      <div className="flex flex-col gap-5">
+        <p className="text-sm text-muted-foreground">
+          {mine.status === "draft"
+            ? "What you've saved so far. Use Edit to keep going."
+            : "What you sent us. Need to change something? Email us from your account's email."}
+        </p>
+        <ApplicationSummary
+          values={mine.values}
+          email={member.email}
+          hasResume={mine.hasResume}
+          editHref={canEdit ? "/register" : undefined}
+        />
+      </div>
+    )
+  }
   if (registration.open) redirect("/register")
 
   return (
@@ -47,5 +68,5 @@ async function Application() {
 }
 
 function PageTitle({ children }: { children: React.ReactNode }) {
-  return <h1 className="font-display text-4xl leading-none tracking-tight text-white uppercase sm:text-5xl">{children}</h1>
+  return <h1 className="font-display text-4xl leading-none tracking-tight text-primary uppercase sm:text-5xl">{children}</h1>
 }
